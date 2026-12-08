@@ -13,38 +13,39 @@
 :root {
   color-scheme: light;
   /* kertas & tinta */
-  --paper: #f5f6fa;
+  --paper: #f3f5fa;
   --surface: #ffffff;
-  --surface-2: #eef0f6;
-  --ink: #151b2e;
-  --ink-2: #474f66;
+  --surface-2: #eceff7;
+  --ink: #171d33;
+  --ink-2: #4a5270;
   --ink-3: #646c83;
-  --line: #dfe3ec;
-  --line-2: #cdd3e0;
+  --line: #e3e7f0;
+  --line-2: #d3d9e6;
   /* merek */
-  --indigo: #243f7a;
-  --indigo-soft: #e4eaf6;
-  --seal: #b3202a;
+  --indigo: #2d4a92;
+  --indigo-soft: #e7ecf9;
+  --seal: #c22a36;
   --seal-ink: #ffffff;
-  --seal-soft: #f8e5e7;
+  --seal-soft: #fbe8ea;
   --moon-track: #e7d3d6; --moon-body: #f0e5e8;
   /* status & nilai */
   --c-new: #2b5ba8;      --c-new-soft: #e3ecf9;
-  --c-learn: #b3202a;    --c-learn-soft: #f8e5e7;
+  --c-learn: #c22a36;    --c-learn-soft: #fbe8ea;
   --c-review: #2a7a56;   --c-review-soft: #e0f1e9;
-  --g-again: #b3202a;    --g-again-soft: #f8e5e7;
+  --g-again: #c22a36;    --g-again-soft: #fbe8ea;
   --g-hard: #9a5f0c;     --g-hard-soft: #f9ecd3;
   --g-good: #2a7a56;     --g-good-soft: #e0f1e9;
   --g-easy: #2b5ba8;     --g-easy-soft: #e3ecf9;
   --gold: #8a6411;       --gold-soft: #f6ecd0;
   /* pengaman */
-  --focus: #243f7a;
+  --focus: #2d4a92;
   --overlay: rgba(14, 20, 38, 0.5);
-  --shadow-float: 0 10px 34px rgba(14, 20, 38, 0.18), 0 2px 8px rgba(14, 20, 38, 0.08);
+  --shadow-float: 0 calc(10 * var(--u)) calc(34 * var(--u)) rgba(14, 20, 38, 0.18), 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 20, 38, 0.08);
 
   /* huruf */
-  --f-ui: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --f-jp: var(--f-ui);   /* teks Jepang (kanji/kana) memakai huruf polos yang sama dengan antarmuka */
+  --f-ja: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans CJK JP', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --f-ui: 'Plus Jakarta Sans', var(--f-ja);   /* huruf Latin (Indonesia) lebih modern; kanji/kana tetap Noto Sans JP */
+  --f-jp: var(--f-ja);   /* teks Jepang (kanji/kana) memakai huruf polos yang sama dengan antarmuka */
   --t-caption: 0.78rem;
   --t-small: 0.875rem;
   --t-body: 1rem;
@@ -53,10 +54,10 @@
   --t-h1: 1.75rem;
 
   /* bentuk & jarak (radius sengaja bertingkat sesuai peran) */
-  --r-xs: 6px; --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-xl: 26px; --r-pill: 999px;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
-  --gutter: 16px;
-  --tabbar-h: 64px;
+  --r-xs: calc(6 * var(--u)); --r-sm: calc(12 * var(--u)); --r-md: calc(16 * var(--u)); --r-lg: calc(22 * var(--u)); --r-xl: calc(30 * var(--u)); --r-pill: calc(999 * var(--u));
+  --s1: calc(4 * var(--u)); --s2: calc(8 * var(--u)); --s3: calc(12 * var(--u)); --s4: calc(16 * var(--u)); --s5: calc(24 * var(--u)); --s6: calc(32 * var(--u)); --s7: calc(48 * var(--u));
+  --gutter: calc(16 * var(--u));
+  --tabbar-h: calc(64 * var(--u));
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -65,17 +66,17 @@
 /* malam: langit nila, bulan merah menyala */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #0d1322;
-  --surface: #141b30;
-  --surface-2: #1a2340;
-  --ink: #e8ebf4;
+  --paper: #10162a;
+  --surface: #182039;
+  --surface-2: #202a4a;
+  --ink: #e5e8f2;
   --ink-2: #aab3ca;
   --ink-3: #8c96b0;
-  --line: #252f4d;
-  --line-2: #33406a;
+  --line: #2a3560;
+  --line-2: #38457a;
   --indigo: #9db2e6;
   --indigo-soft: #1c2748;
-  --seal: #e0434b;
+  --seal: #ea4a55;
   --seal-ink: #1a0709;
   --seal-soft: #3a1820;
   --moon-track: #2d2a41; --moon-body: #1a1d36;
@@ -89,25 +90,32 @@
   --gold: #e6c05a;       --gold-soft: #3a3014;
   --focus: #9db2e6;
   --overlay: rgba(4, 7, 16, 0.66);
-  --shadow-float: 0 12px 38px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-float: 0 calc(12 * var(--u)) calc(38 * var(--u)) rgba(0, 0, 0, 0.55), 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.35);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --paper: #0d1322; --surface: #141b30; --surface-2: #1a2340;
-    --ink: #e8ebf4; --ink-2: #aab3ca; --ink-3: #8c96b0;
-    --line: #252f4d; --line-2: #33406a;
+    --paper: #10162a; --surface: #182039; --surface-2: #202a4a;
+    --ink: #e5e8f2; --ink-2: #aab3ca; --ink-3: #8c96b0;
+    --line: #2a3560; --line-2: #38457a;
     --indigo: #9db2e6; --indigo-soft: #1c2748;
-    --seal: #e0434b; --seal-ink: #1a0709; --seal-soft: #3a1820; --moon-track: #2d2a41; --moon-body: #1a1d36;
+    --seal: #ea4a55; --seal-ink: #1a0709; --seal-soft: #3a1820; --moon-track: #2d2a41; --moon-body: #1a1d36;
     --c-new: #86a9ee; --c-new-soft: #1b2849; --c-learn: #ff8089; --c-learn-soft: #3a1820; --c-review: #63c89e; --c-review-soft: #12352a;
     --g-again: #ff8089; --g-again-soft: #3a1820; --g-hard: #e6ad52; --g-hard-soft: #3b2c10;
     --g-good: #63c89e; --g-good-soft: #12352a; --g-easy: #86a9ee; --g-easy-soft: #1b2849;
     --gold: #e6c05a; --gold-soft: #3a3014; --focus: #9db2e6;
     --overlay: rgba(4, 7, 16, 0.66);
-    --shadow-float: 0 12px 38px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-float: 0 calc(12 * var(--u)) calc(38 * var(--u)) rgba(0, 0, 0, 0.55), 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.35);
   }
 }
 
 @media (min-width: 900px) {
-  :root { --gutter: 24px; }
+  :root { --gutter: calc(24 * var(--u)); }
 }
+
+/* ukuran aplikasi (Pengaturan > Tampilan): Besar = 1 (tampilan asli), Sedang, Kecil.
+   --u adalah pengganti "1px": semua ukuran piksel di CSS ditulis calc(N * var(--u)) (lihat tools/scale-css.py), jadi satu angka --k
+   menskalakan jarak, ikon, foto, dan huruf sekaligus. Huruf berbasis rem ikut lewat html{font-size} di apk.css. */
+:root { --k: 1; --u: calc(var(--k) * 1px); }
+:root[data-size='m'] { --k: 0.88; }
+:root[data-size='s'] { --k: 0.76; }

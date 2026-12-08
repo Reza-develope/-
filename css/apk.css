@@ -1,0 +1,33 @@
+/* apk.css — penyesuaian khusus versi APK (Capacitor); dimuat paling akhir */
+:root{
+  /* APK: WebView sudah berada di antara status bar & tombol navigasi, jadi tidak ada inset tambahan di CSS
+     (HP tertentu tetap melaporkan inset notch lewat env() dan itu yang bikin ruang kosong di atas). */
+  --safe-t:0px;--safe-b:0px;--safe-l:0px;--safe-r:0px;
+}
+html{font-size:calc(clamp(15px,calc(12px + 1vw),17.5px) * var(--k));overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;overscroll-behavior:none;-webkit-touch-callout:none;touch-action:manipulation}
+button,.btn,.tab,[role=button]{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+img{-webkit-user-drag:none}
+.sheet{max-height:min(92dvh,calc(100dvh - var(--safe-t) - calc(8 * var(--u))));overscroll-behavior:contain}
+
+/* HP (portrait & landscape): ukuran bertingkat + aman dari notch/punch-hole */
+@media (max-width:899px){
+  :root{--gutter:clamp(calc(12 * var(--u)),calc(4.2vw * var(--k)),calc(24 * var(--u)));--tabbar-h:clamp(calc(56 * var(--u)),calc(9dvh * var(--k)),calc(68 * var(--u)))}
+  main#screens{padding-left:max(var(--gutter),var(--safe-l));padding-right:max(var(--gutter),var(--safe-r))}
+  .tabbar{padding-left:var(--safe-l);padding-right:var(--safe-r)}
+}
+/* layar pendek (HP landscape) */
+@media (max-height:480px) and (max-width:899px){
+  :root{--tabbar-h:calc(50 * var(--u))}
+  .tab{flex-direction:row;gap:calc(6 * var(--u));font-size:.7rem}
+  .tab .ico{width:calc(20 * var(--u));height:calc(20 * var(--u))}
+  .hero-moon{width:calc(72 * var(--u));height:calc(72 * var(--u))}
+}
+@media (min-width:900px) and (max-height:430px){.tab{height:calc(54 * var(--u))}.tabbar{padding-top:var(--s3)}}
+/* HP portrait yang pendek (mis. 360x640) */
+@media (max-height:700px) and (orientation:portrait){
+  .hero-moon{width:clamp(calc(72 * var(--u)),calc(15dvh * var(--k)),calc(120 * var(--u)));height:clamp(calc(72 * var(--u)),calc(15dvh * var(--k)),calc(120 * var(--u)))}
+  .section{margin-top:var(--s5)}
+}
+/* tablet kecil / foldable terbuka */
+@media (min-width:600px) and (max-width:899px){:root{--gutter:calc(28 * var(--u))}main#screens{max-width:calc(760 * var(--u))}}

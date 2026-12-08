@@ -1,0 +1,162 @@
+/* =====================================================================
+   css/study.css — TAMPILAN LAYAR BELAJAR (gaya sakura). Dimuat setelah screens.css.
+   • Hanya tampilan: logika sesi (FSRS, pintasan, tombol) ada di js/ui/study.js dan tidak berubah.
+   • Semua aturan menempel pada .study (sesi belajar & latihan bebas), jadi kartu di tempat lain
+     (pratinjau di editor Deck Saya, daftar kartu, info kartu) tetap memakai tampilan lama di screens.css.
+   • Warna khusus layar ini (--st-*) ada di bawah; mode gelap mengikuti pengaturan tema aplikasi.
+   • Bunga sakura = SVG kecil yang ditanam sebagai data-URI (tanpa berkas gambar tambahan, tetap tampil saat offline).
+   ===================================================================== */
+.layer.full.study {
+  --st-bg-1: #f1f3ff; --st-bg-2: #e8ecfc;               /* langit pagi lavender */
+  --st-card: #ffffff;
+  --st-ink: #1c2253;                                     /* tinta nila: judul, kanji, bacaan */
+  --st-sub: #5a638f;                                     /* arti */
+  --st-chip: #e7eafc; --st-chip-ink: #2e3868;            /* kapsul lavender */
+  --st-line: #dfe3f6; --st-track: #dbe0f5;
+  --st-fill: linear-gradient(90deg, #f6a8c1, #e5628d);   /* isi bilah kemajuan */
+  --st-accent: #bf336a;                                  /* merah muda sakura (pekat) */
+  --st-btn: linear-gradient(135deg, #2a3374, #4350ad); --st-btn-ink: #ffffff;
+  --st-shadow: 0 calc(8 * var(--u)) calc(20 * var(--u)) calc(-8 * var(--u)) rgba(66, 80, 170, 0.36), 0 0 0 1px rgba(66, 80, 170, 0.045);
+  --st-shadow-sm: 0 calc(6 * var(--u)) calc(14 * var(--u)) calc(-6 * var(--u)) rgba(66, 80, 170, 0.30), 0 1px calc(2 * var(--u)) rgba(66, 80, 170, 0.06);
+  --st-petal: 1;
+  --sakura-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 150 120' width='150' height='120'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50' cy='50' r='35' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23f39fbd'/%3E%3Cstop offset='.30' stop-color='%23f8bfd3'/%3E%3Cstop offset='.72' stop-color='%23fcdce7'/%3E%3Cstop offset='1' stop-color='%23fff0f5'/%3E%3C/radialGradient%3E%3Cpath id='p' d='M50 50C41 45 33.5 32.5 38.5 22.5C40.4 18.6 45.6 17.6 50 22.4C54.4 17.6 59.6 18.6 61.5 22.5C66.5 32.5 59 45 50 50Z'/%3E%3Cg id='f'%3E%3Cg fill='url(%23g)' stroke='%23f6c4d4' stroke-width='.7' stroke-linejoin='round' fill-opacity='.95'%3E%3Cuse xlink:href='%23p'/%3E%3Cuse xlink:href='%23p' transform='rotate(72 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(144 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(216 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Cg stroke='%23f09bb8' stroke-width='.8' stroke-linecap='round' opacity='.4' fill='none'%3E%3Cpath d='M50 44V28M50 44V28' transform='rotate(0 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(72 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(144 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(216 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='6.5' fill='%23fff6f9' opacity='.95'/%3E%3Cg stroke='%23e987aa' stroke-width='.8' stroke-linecap='round' fill='%23e0668f'%3E%3Cpath d='M50 43V37.5' transform='rotate(18 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(18 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(54 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(54 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(90 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(90 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(126 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(126 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(162 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(162 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(198 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(198 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(234 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(234 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(270 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(270 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(306 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(306 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(342 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(342 50 50)'/%3E%3C/g%3E%3Cpath d='M50 43.8Q51.1 48.9 56.2 50Q51.1 51.1 50 56.2Q48.9 51.1 43.8 50Q48.9 48.9 50 43.8Z' fill='%23fff'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' opacity='1' transform='translate(31 36) rotate(-12) scale(0.83) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.85' transform='translate(74 13) rotate(58) scale(0.42) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.45' transform='translate(76 50) rotate(128) scale(0.38) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.8' transform='translate(19 78) rotate(-34) scale(0.4) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.5' transform='translate(52 92) rotate(20) scale(0.26) translate(-50 -50)'/%3E%3C/svg%3E");
+  --sakura-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 150 120' width='150' height='120'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50' cy='50' r='35' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23f39fbd'/%3E%3Cstop offset='.30' stop-color='%23f8bfd3'/%3E%3Cstop offset='.72' stop-color='%23fcdce7'/%3E%3Cstop offset='1' stop-color='%23fff0f5'/%3E%3C/radialGradient%3E%3Cpath id='p' d='M50 50C41 45 33.5 32.5 38.5 22.5C40.4 18.6 45.6 17.6 50 22.4C54.4 17.6 59.6 18.6 61.5 22.5C66.5 32.5 59 45 50 50Z'/%3E%3Cg id='f'%3E%3Cg fill='url(%23g)' stroke='%23f6c4d4' stroke-width='.7' stroke-linejoin='round' fill-opacity='.95'%3E%3Cuse xlink:href='%23p'/%3E%3Cuse xlink:href='%23p' transform='rotate(72 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(144 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(216 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Cg stroke='%23f09bb8' stroke-width='.8' stroke-linecap='round' opacity='.4' fill='none'%3E%3Cpath d='M50 44V28M50 44V28' transform='rotate(0 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(72 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(144 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(216 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='6.5' fill='%23fff6f9' opacity='.95'/%3E%3Cg stroke='%23e987aa' stroke-width='.8' stroke-linecap='round' fill='%23e0668f'%3E%3Cpath d='M50 43V37.5' transform='rotate(18 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(18 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(54 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(54 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(90 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(90 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(126 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(126 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(162 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(162 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(198 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(198 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(234 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(234 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(270 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(270 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(306 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(306 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(342 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(342 50 50)'/%3E%3C/g%3E%3Cpath d='M50 43.8Q51.1 48.9 56.2 50Q51.1 51.1 50 56.2Q48.9 51.1 43.8 50Q48.9 48.9 50 43.8Z' fill='%23fff'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' opacity='1' transform='translate(117 84) rotate(20) scale(0.88) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.85' transform='translate(135 45) rotate(24) scale(0.42) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.75' transform='translate(101 62) rotate(-58) scale(0.36) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.8' transform='translate(58 96) rotate(96) scale(0.4) translate(-50 -50)'/%3E%3Cuse xlink:href='%23p' fill='url(%23g)' stroke='%23f6c4d4' stroke-width='1' opacity='0.45' transform='translate(30 70) rotate(-10) scale(0.24) translate(-50 -50)'/%3E%3C/svg%3E");
+  --sakura-mini: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 24 24' width='24' height='24'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50' cy='50' r='35' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%23f39fbd'/%3E%3Cstop offset='.30' stop-color='%23f8bfd3'/%3E%3Cstop offset='.72' stop-color='%23fcdce7'/%3E%3Cstop offset='1' stop-color='%23fff0f5'/%3E%3C/radialGradient%3E%3Cpath id='p' d='M50 50C41 45 33.5 32.5 38.5 22.5C40.4 18.6 45.6 17.6 50 22.4C54.4 17.6 59.6 18.6 61.5 22.5C66.5 32.5 59 45 50 50Z'/%3E%3Cg id='f'%3E%3Cg fill='url(%23g)' stroke='%23f6c4d4' stroke-width='.7' stroke-linejoin='round' fill-opacity='.95'%3E%3Cuse xlink:href='%23p'/%3E%3Cuse xlink:href='%23p' transform='rotate(72 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(144 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(216 50 50)'/%3E%3Cuse xlink:href='%23p' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Cg stroke='%23f09bb8' stroke-width='.8' stroke-linecap='round' opacity='.4' fill='none'%3E%3Cpath d='M50 44V28M50 44V28' transform='rotate(0 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(72 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(144 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(216 50 50)'/%3E%3Cpath d='M50 44V28' transform='rotate(288 50 50)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='6.5' fill='%23fff6f9' opacity='.95'/%3E%3Cg stroke='%23e987aa' stroke-width='.8' stroke-linecap='round' fill='%23e0668f'%3E%3Cpath d='M50 43V37.5' transform='rotate(18 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(18 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(54 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(54 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(90 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(90 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(126 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(126 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(162 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(162 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(198 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(198 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(234 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(234 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(270 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(270 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(306 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(306 50 50)'/%3E%3Cpath d='M50 43V37.5' transform='rotate(342 50 50)'/%3E%3Ccircle cx='50' cy='36.6' r='1.2' stroke='none' transform='rotate(342 50 50)'/%3E%3C/g%3E%3Cpath d='M50 43.8Q51.1 48.9 56.2 50Q51.1 51.1 50 56.2Q48.9 51.1 43.8 50Q48.9 48.9 50 43.8Z' fill='%23fff'/%3E%3C/g%3E%3C/defs%3E%3Cuse xlink:href='%23f' opacity='1' transform='translate(12 12) rotate(8) scale(0.34) translate(-50 -50)'/%3E%3C/svg%3E");
+  background: linear-gradient(180deg, var(--st-bg-1), var(--st-bg-2));
+  color: var(--st-ink);
+}
+:root[data-theme='dark'] .layer.full.study {
+  --st-bg-1: #10162b; --st-bg-2: #0a0f20; --st-card: #161e3a; --st-ink: #eceffc; --st-sub: #a9b3d9;
+  --st-chip: #222c58; --st-chip-ink: #d5dcf6; --st-line: #2a3563; --st-track: #232d57;
+  --st-fill: linear-gradient(90deg, #f3a0bd, #ff7fa8); --st-accent: #ff9fc0;
+  --st-btn: linear-gradient(135deg, #5967d8, #7b68d8); --st-btn-ink: #ffffff;
+  --st-shadow: 0 calc(10 * var(--u)) calc(22 * var(--u)) calc(-10 * var(--u)) rgba(0, 0, 0, 0.7), 0 1px calc(3 * var(--u)) rgba(0, 0, 0, 0.25);
+  --st-shadow-sm: 0 calc(6 * var(--u)) calc(14 * var(--u)) calc(-6 * var(--u)) rgba(0, 0, 0, 0.6), 0 1px calc(2 * var(--u)) rgba(0, 0, 0, 0.25);
+  --st-petal: 0.5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .layer.full.study {
+    --st-bg-1: #10162b; --st-bg-2: #0a0f20; --st-card: #161e3a; --st-ink: #eceffc; --st-sub: #a9b3d9;
+    --st-chip: #222c58; --st-chip-ink: #d5dcf6; --st-line: #2a3563; --st-track: #232d57;
+    --st-fill: linear-gradient(90deg, #f3a0bd, #ff7fa8); --st-accent: #ff9fc0;
+    --st-btn: linear-gradient(135deg, #5967d8, #7b68d8); --st-btn-ink: #ffffff;
+    --st-shadow: 0 calc(10 * var(--u)) calc(22 * var(--u)) calc(-10 * var(--u)) rgba(0, 0, 0, 0.7), 0 1px calc(3 * var(--u)) rgba(0, 0, 0, 0.25);
+    --st-shadow-sm: 0 calc(6 * var(--u)) calc(14 * var(--u)) calc(-6 * var(--u)) rgba(0, 0, 0, 0.6), 0 1px calc(2 * var(--u)) rgba(0, 0, 0, 0.25);
+    --st-petal: 0.5;
+  }
+}
+
+/* ---------- bilah atas: tombol kotak putih, judul tebal, hitungan berwarna ---------- */
+.study .fullbar { min-height: 0; gap: calc(12 * var(--u)); padding: calc(var(--safe-t) + calc(10 * var(--u))) calc(14 * var(--u)) calc(6 * var(--u)); background: transparent; border-bottom: 0; }
+.study .fullbar .btn-icon, .study .fullbar .furi-mini {
+  flex: none; width: calc(40 * var(--u)); height: calc(40 * var(--u)); min-height: calc(40 * var(--u)); padding: 0; border: 1px solid var(--st-line); border-radius: calc(14 * var(--u));
+  background: var(--st-card); color: var(--st-chip-ink); box-shadow: var(--st-shadow-sm);
+}
+.study .fullbar .btn-icon .ico { width: calc(22 * var(--u)); height: calc(22 * var(--u)); stroke-width: 2; }
+.study .fullbar .furi-mini { font-size: 1.08rem; font-weight: 700; line-height: 1; }
+.study .fullbar .furi-mini[aria-pressed='true'] { border-color: var(--st-accent); color: var(--st-accent); background: color-mix(in srgb, var(--st-accent) 11%, var(--st-card)); }
+.study .fullbar-actions { gap: calc(8 * var(--u)); }
+.study .fullbar-title { padding: 0 calc(2 * var(--u)); }
+.study .fullbar-title .t { font-size: 1.14rem; font-weight: 700; line-height: 1.3; color: var(--st-ink); }
+.study .scounts { flex-wrap: wrap; gap: 0 calc(12 * var(--u)); font-size: 0.82rem; }
+.study .sc { color: var(--st-sub); }
+.study .sc b { font-size: 0.96rem; }
+.study .cram-count b { color: var(--st-sub); }
+.study .study-prog { height: calc(4 * var(--u)); margin: calc(4 * var(--u)) calc(18 * var(--u)) 0; border-radius: calc(99 * var(--u)); background: var(--st-track); }
+.study .study-prog > i { border-radius: calc(99 * var(--u)); background: var(--st-fill); }
+.study .spinner { border-color: var(--st-track); border-top-color: var(--st-accent); }
+.study .study-msg { color: var(--st-sub); }
+.study .study-msg h2 { color: var(--st-ink); }
+
+/* ---------- kartu: panel putih besar, bunga sakura di dua pojok ---------- */
+.study .full-body.study-body { padding: calc(10 * var(--u)) calc(14 * var(--u)) calc(22 * var(--u)); }
+.study .face, .study .finish {
+  position: relative; isolation: isolate; overflow: hidden; background: var(--st-card); color: var(--st-ink);
+  border: 0; border-radius: calc(26 * var(--u)); box-shadow: var(--st-shadow);
+}
+.study .face::before, .study .finish::before, .study .face::after, .study .finish::after {
+  content: ''; position: absolute; z-index: -1; width: calc(150 * var(--u)); height: calc(120 * var(--u)); pointer-events: none; opacity: var(--st-petal); background-repeat: no-repeat;
+}
+.study .face::before, .study .finish::before { left: 0; top: 0; background-image: var(--sakura-tl); background-position: left top; background-size: calc(150 * var(--u)) calc(120 * var(--u)); }
+.study .face::after, .study .finish::after { right: 0; bottom: 0; background-image: var(--sakura-br); background-position: right bottom; background-size: calc(150 * var(--u)) calc(120 * var(--u)); }
+.study .face { padding: calc(14 * var(--u)) calc(22 * var(--u)) calc(34 * var(--u)); }
+.study .face-top { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(8 * var(--u)); min-height: calc(36 * var(--u)); }
+.study .face-top .badges { flex: 1; min-width: 0; padding-top: calc(6 * var(--u)); }
+.study .tag { background: var(--st-chip); color: var(--st-chip-ink); }
+.study .tag .pos { color: inherit; }
+
+/* depan kartu (jawaban belum dibuka) */
+.study .face-qwrap { padding: calc(26 * var(--u)) 0 calc(18 * var(--u)); min-height: calc(180 * var(--u)); }
+.study .face-q { font-weight: 600; color: var(--st-ink); }
+.study .face-q.has-ruby { line-height: 1.95; }
+.study .face-qwrap.grid .face-q {
+  padding: 0.12em 0.22em; border: 1.5px solid var(--st-line); border-radius: calc(16 * var(--u));
+  background: linear-gradient(var(--st-line) 0 0) center / 1px 100% no-repeat, linear-gradient(var(--st-line) 0 0) center / 100% 1px no-repeat;
+}
+
+/* jawaban: kapsul tulisan depan → bacaan besar → pemisah sakura → arti */
+.study .face-a.centered:not([hidden]) { padding: calc(30 * var(--u)) 0 calc(16 * var(--u)); }
+.study .face-qsmall {
+  display: block; width: fit-content; max-width: 100%; margin: 0 auto calc(16 * var(--u)); padding: calc(6 * var(--u)) calc(28 * var(--u)); border-radius: calc(26 * var(--u));
+  background: var(--st-chip); color: var(--st-chip-ink); font-size: clamp(1.25rem, calc(6vw * var(--k)), 1.5rem); font-weight: 500; line-height: 1.4;
+}
+.study .face-amain { color: var(--st-ink); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.study .face-amain.s1, .study .face-amain.s2 { font-size: clamp(2.7rem, calc(14vw * var(--k)), 3.5rem); }
+.study .face-amain.s3 { font-size: clamp(1.7rem, calc((calc(100vw * var(--k)) - calc(72 * var(--u))) / 8.05), 2.6rem); }
+.study .face-amain.s4 { font-size: clamp(1.4rem, calc(6.8vw * var(--k)), 1.9rem); }
+.study .face-amain.s5 { font-size: clamp(1.15rem, calc(5.2vw * var(--k)), 1.4rem); line-height: 1.55; font-weight: 600; }
+.study .face-amain.has-ruby { line-height: 2.1; }
+.study .face-asub { margin-top: 0; color: var(--st-sub); font-size: clamp(1.08rem, calc(5.9vw * var(--k)), 1.5rem); font-weight: 400; line-height: 1.45; }
+.study .face-asub::before {
+  content: ''; display: block; width: min(100%, calc(300 * var(--u))); height: calc(26 * var(--u)); margin: calc(14 * var(--u)) auto calc(8 * var(--u));
+  background:
+    linear-gradient(var(--st-line), var(--st-line)) left center / calc(50% - calc(22 * var(--u))) calc(2 * var(--u)) no-repeat,
+    linear-gradient(var(--st-line), var(--st-line)) right center / calc(50% - calc(22 * var(--u))) calc(2 * var(--u)) no-repeat,
+    var(--sakura-mini) center / calc(24 * var(--u)) calc(24 * var(--u)) no-repeat;
+}
+.study .face-rule { background: var(--st-line); }
+.study .example { margin-top: calc(22 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); background: var(--st-chip); border-radius: calc(18 * var(--u)); }
+.study .example-label { color: var(--st-chip-ink); }
+.study .example-id { color: var(--st-sub); }
+.study .face-info { border-top-color: var(--st-line); }
+.study .face-info > summary { color: var(--st-chip-ink); }
+
+/* ---------- bagian bawah: petunjuk, tombol nilai, bilah alat ---------- */
+.study .study-foot { padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(calc(14 * var(--u)) + var(--safe-b)); background: transparent; border-top: 0; }
+.foot-hint { display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); max-width: calc(580 * var(--u)); margin: 0 auto calc(12 * var(--u)); color: var(--st-ink); font-size: 0.97rem; font-weight: 500; line-height: 1.3; }
+.foot-hint.muted { color: var(--st-sub); font-weight: 400; }
+.foot-hint .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 1.9; }
+.study .foot-main { min-height: calc(74 * var(--u)); }
+.study .reveal { min-height: calc(74 * var(--u)); border: 0; border-radius: calc(18 * var(--u)); background: var(--st-btn); color: var(--st-btn-ink); font-size: 1.12rem; font-weight: 700; box-shadow: 0 calc(10 * var(--u)) calc(18 * var(--u)) calc(-10 * var(--u)) rgba(53, 66, 160, 0.6); }
+.study .grades { gap: calc(9 * var(--u)); }
+.study .grade { min-height: calc(74 * var(--u)); gap: calc(3 * var(--u)); padding: calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(16 * var(--u)); border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); }
+.study .grade .g-ivl { font-size: 0.8rem; font-weight: 500; opacity: 1; }
+.study .grade .g-label { font-size: 1.14rem; font-weight: 700; }
+.study .tools { max-width: calc(580 * var(--u)); margin: calc(14 * var(--u)) auto 0; padding: calc(6 * var(--u)) calc(4 * var(--u)); background: var(--st-card); border: 1px solid var(--st-line); border-radius: calc(24 * var(--u)); box-shadow: var(--st-shadow-sm); }
+.study .tool { position: relative; min-height: calc(58 * var(--u)); gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) 0; border-radius: calc(18 * var(--u)); color: var(--st-ink); font-size: 0.76rem; font-weight: 500; white-space: nowrap; }
+.study .tool .ico { width: calc(24 * var(--u)); height: calc(24 * var(--u)); stroke-width: 1.8; }
+.study .tool + .tool::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 1px; background: var(--st-line); }
+@media (hover: hover) {
+  .study .fullbar .btn-icon:hover { background: var(--st-card); filter: brightness(0.97); }
+  .study .tool:hover { background: color-mix(in srgb, var(--st-chip) 60%, transparent); }
+}
+.study .tool[aria-pressed='true'] { color: var(--gold); }
+body.layer-full:has(.layer.study) #toasts { bottom: calc(var(--safe-b) + calc(226 * var(--u))); }
+
+/* ---------- layar sempit (≤ 380px): bilah atas dirapatkan supaya hitungan tidak tertutup tombol ---------- */
+@media (max-width: 380px) {
+  .study .fullbar { gap: calc(8 * var(--u)); padding-left: calc(10 * var(--u)); padding-right: calc(10 * var(--u)); }
+  .study .fullbar .btn-icon, .study .fullbar .furi-mini { width: calc(38 * var(--u)); height: calc(38 * var(--u)); min-height: calc(38 * var(--u)); }
+  .study .fullbar-actions { gap: calc(6 * var(--u)); }
+  .study .scounts { gap: 0 calc(10 * var(--u)); font-size: 0.8rem; }
+  .study .tool { font-size: 0.72rem; }
+  .study .face { padding-left: calc(18 * var(--u)); padding-right: calc(18 * var(--u)); }
+}
+
+/* ---------- layar selesai: kartu putih yang sama ---------- */
+.study .finish { width: 100%; max-width: calc(580 * var(--u)); margin: 0 auto; padding: calc(64 * var(--u)) calc(20 * var(--u)) calc(56 * var(--u)); }
+.study .finish h2 { color: var(--st-ink); }
+.study .finish-stats span, .study .finish-next { color: var(--st-sub); }
+.study .finish .btn { min-height: calc(52 * var(--u)); border-radius: calc(16 * var(--u)); }
+.study .finish .btn-primary { border: 0; background: var(--st-btn); color: var(--st-btn-ink); }
+.study .finish .btn-quiet { color: var(--st-chip-ink); }

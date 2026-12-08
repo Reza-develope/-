@@ -1,0 +1,105 @@
+/* =====================================================================
+   css/modern.css — penyegaran tampilan v40 (HANYA visual; DOM, JS, data, dan jadwal belajar tidak disentuh).
+   Arah: tenang & lapang — kartu lembut berbayang tipis menggantikan garis-garis keras, tab bawah melayang,
+   bilah atas kaca buram, sudut lebih bulat, bulan merah tetap jadi satu-satunya titik fokus di Beranda.
+   Dimuat setelah createdeck.css dan SEBELUM apk.css. Ukuran piksel ditulis biasa lalu dikonversi:
+       python3 tools/scale-css.py css/modern.css      (supaya "Ukuran aplikasi" tetap menskalakan semuanya)
+   ===================================================================== */
+:root {
+  --shadow-sm: 0 1px calc(2 * var(--u)) rgba(23, 29, 51, .05), 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(23, 29, 51, .06);
+  --shadow-md: 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(23, 29, 51, .05), 0 calc(12 * var(--u)) calc(32 * var(--u)) rgba(23, 29, 51, .09);
+  --glow-seal: 0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(194, 42, 54, .30);
+}
+:root[data-theme='dark'] {
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, .045), 0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, .30);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, .05), 0 calc(14 * var(--u)) calc(36 * var(--u)) rgba(0, 0, 0, .42);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --shadow-sm: 0 0 0 1px rgba(255, 255, 255, .045), 0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(0, 0, 0, .30);
+    --shadow-md: 0 0 0 1px rgba(255, 255, 255, .05), 0 calc(14 * var(--u)) calc(36 * var(--u)) rgba(0, 0, 0, .42);
+  }
+}
+@supports (background: color-mix(in srgb, red, blue)) {
+  :root {
+    --glass: color-mix(in srgb, var(--paper) 78%, transparent);
+    --glass-surface: color-mix(in srgb, var(--surface) 84%, transparent);
+  }
+  .topbar, .study-foot { background: var(--glass); -webkit-backdrop-filter: saturate(1.5) blur(calc(16 * var(--u))); backdrop-filter: saturate(1.5) blur(calc(16 * var(--u))); }
+  .tabbar { background: var(--glass-surface); -webkit-backdrop-filter: saturate(1.5) blur(calc(18 * var(--u))); backdrop-filter: saturate(1.5) blur(calc(18 * var(--u))); }
+}
+
+/* ---------- huruf & ritme ---------- */
+body { line-height: 1.6; letter-spacing: .003em; text-rendering: optimizeLegibility; }
+.screen-title { font-weight: 800; letter-spacing: -.02em; }
+.section-title { letter-spacing: -.01em; }
+.screen.on { animation: fadein .22s var(--ease); }
+
+/* ---------- bilah atas & navigasi ---------- */
+.topbar { border-bottom: 0; box-shadow: 0 1px 0 var(--line); }
+.furi-toggle { border-color: transparent; box-shadow: var(--shadow-sm); }
+.tabbar { border-top: 0; }
+.tab { margin: calc(6 * var(--u)) calc(3 * var(--u)); border-radius: calc(18 * var(--u)); transition: background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease); }
+.tab:active { transform: scale(.95); }
+.tab::before { display: none; }
+.tab[aria-current='page'] { background: var(--seal-soft); color: var(--seal); }
+.tab[aria-current='page'] .ico { color: inherit; }
+@media (max-width: 899px) {
+  .tabbar { left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(calc(10 * var(--u)) + var(--safe-b)); height: var(--tabbar-h); padding-bottom: 0; border-radius: calc(26 * var(--u)); box-shadow: var(--shadow-md); }
+}
+@media (min-width: 900px) {
+  .tabbar { border-right: 0; box-shadow: var(--shadow-sm); }
+  .tab { margin: 0 calc(10 * var(--u)); }
+}
+
+/* ---------- tombol, chip, isian ---------- */
+.btn { border-width: 1px; letter-spacing: .005em; transition: background .15s, border-color .15s, box-shadow .15s, transform .12s var(--ease); }
+.btn:not(.btn-primary):not(.btn-quiet):not(.btn-icon):not(.btn-danger) { border-color: var(--line); box-shadow: var(--shadow-sm); }
+.btn-primary { box-shadow: var(--glow-seal); }
+.btn-primary:active { box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(194, 42, 54, .30); }
+.btn-danger { border-width: 1px; }
+.cta { border-radius: var(--r-lg); }
+.chip { height: calc(38 * var(--u)); border-color: var(--line); box-shadow: var(--shadow-sm); }
+.input { border-width: 1px; border-radius: var(--r-md); }
+.seg { border-radius: var(--r-lg); }
+
+/* ---------- daftar: baris menjadi kartu lembut ---------- */
+.rows, .deck-list { display: grid; gap: calc(8 * var(--u)); }
+.rows { border-top: 0; }
+.row { padding: calc(12 * var(--u)) calc(16 * var(--u)); border: 0; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform .12s var(--ease), background .15s; }
+.row:active { transform: scale(.985); }
+.sheet .row, .dialog .row { background: var(--surface-2); box-shadow: none; }
+.group-head { margin: calc(28 * var(--u)) 0 calc(8 * var(--u)); padding: 0 calc(4 * var(--u)); border-bottom: 0; }
+
+/* ---------- Beranda ---------- */
+.hero { margin-bottom: var(--s4); padding: var(--s4); background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-md); }
+.hero-moon { filter: drop-shadow(0 calc(8 * var(--u)) calc(22 * var(--u)) rgba(194, 42, 54, .30)); }
+
+/* ---------- Statistik & Pengaturan ---------- */
+.kpis { gap: var(--s2); border: 0; }
+.kpi { padding: var(--s4); border: 0; border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.set-group { margin-top: calc(28 * var(--u)); }
+.set-rows { padding: 0 var(--s4); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.set-rows .setting-row:last-child { border-bottom: 0; }
+
+/* ---------- layar belajar & latihan ---------- */
+.fullbar { border-bottom: 0; }
+.study-prog { height: calc(4 * var(--u)); margin: 0 var(--gutter) calc(2 * var(--u)); border-radius: calc(99 * var(--u)); overflow: hidden; }
+.study-prog i { border-radius: calc(99 * var(--u)); }
+.study-foot { border-top: 0; }
+.face { border: 0; border-radius: var(--r-xl); box-shadow: var(--shadow-md); }
+.face-rule { background: var(--line); }
+.grade { min-height: calc(68 * var(--u)); border-width: 1px; border-radius: var(--r-lg); }
+.opt { border-width: 1px; border-color: var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.quiz-q, .result { border: 0; border-radius: var(--r-xl); box-shadow: var(--shadow-md); }
+
+/* ---------- lembar, dialog, toast ---------- */
+.backdrop { -webkit-backdrop-filter: blur(calc(6 * var(--u))); backdrop-filter: blur(calc(6 * var(--u))); }
+.sheet { box-shadow: var(--shadow-float); }
+.sheet-grip { width: calc(44 * var(--u)); height: calc(5 * var(--u)); border-radius: calc(3 * var(--u)); }
+.dialog { border-radius: var(--r-xl); box-shadow: var(--shadow-float); }
+.toast { border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
