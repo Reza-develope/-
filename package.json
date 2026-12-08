@@ -1,0 +1,20 @@
+{
+  "name": "akatsuki-flashcard-android",
+  "version": "26.11.22",
+  "private": true,
+  "description": "Android wrapper for Akatsuki Flashcard",
+  "scripts": {
+    "build:web": "node scripts/prepare-web.cjs",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build:web && npx cap sync android",
+    "capacitor:sync:before": "node scripts/add-native.cjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/assets": "^3.0.5"
+  }
+}
