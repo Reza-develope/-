@@ -6,7 +6,7 @@
    Saat data/kode berubah, naikkan BUILD di sini DAN di index.html (jalankan: node tools/bump-build.js).
    ===================================================================== */
 'use strict';
-const BUILD = '2026.12.09-tampilan1';
+const BUILD = '2026.12.09-tampilan2';
 const SHELL = 'fc-shell-' + BUILD, DATA = 'fc-data-' + BUILD, FONTS = 'fc-fonts-v1';
 const SHELL_FILES = [
   './', 'index.html', 'manifest.webmanifest', 'assets/icon.svg', 'assets/icons/icon-192.png',
@@ -14,7 +14,7 @@ const SHELL_FILES = [
   'data/manifest.js', 'data/locks.js', 'data/buku/index.js',
   'js/core/util.js', 'js/core/fsrs.js', 'js/core/scheduler.js', 'js/core/store.js', 'js/core/media.js', 'js/core/data.js', 'js/core/session.js', 'js/core/richtext.js', 'js/core/userdecks.js', 'js/core/backup.js', 'js/core/cardsearch.js', 'js/core/deckpack.js',
   'js/core/furigana-data.js', 'js/core/furigana.js', 'js/core/tts.js', 'js/core/buku.js',
-  'js/ui/kit.js', 'js/ui/richedit.js', 'js/ui/cardface.js', 'js/ui/cardpreview.js', 'js/ui/createdeck-ux.js', 'js/ui/app.js', 'js/ui/home.js', 'js/ui/decks.js', 'js/ui/cardmanage.js', 'js/ui/mydecks.js', 'js/ui/deckio.js', 'js/ui/study.js', 'js/ui/practice.js', 'js/ui/buku.js', 'js/ui/stats.js', 'js/ui/settings.js'
+  'js/ui/kit.js', 'js/ui/richedit.js', 'js/ui/cardface.js', 'js/ui/cardpreview.js', 'js/ui/createdeck-ux.js', 'js/ui/app.js', 'js/ui/tabmotion.js', 'js/ui/home.js', 'js/ui/decks.js', 'js/ui/cardmanage.js', 'js/ui/mydecks.js', 'js/ui/deckio.js', 'js/ui/study.js', 'js/ui/practice.js', 'js/ui/buku.js', 'js/ui/stats.js', 'js/ui/settings.js'
 ];
 
 self.addEventListener('install', (e) => {

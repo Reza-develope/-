@@ -14,7 +14,7 @@
   <script>
     (function () {
       window.FC = window.FC || {};
-      FC.BUILD = '2026.12.09-tampilan1';   // naikkan angka ini saat data/kode berubah (sw.js memakai versi yang sama)
+      FC.BUILD = '2026.12.09-tampilan2';   // naikkan angka ini saat data/kode berubah (sw.js memakai versi yang sama)
       try {
         var s = JSON.parse(localStorage.getItem('fc.settings.v2') || '{}');
         if (s.theme === 'dark' || s.theme === 'light') document.documentElement.setAttribute('data-theme', s.theme);
@@ -77,6 +77,7 @@
   <script src="js/ui/createdeck-ux.js"></script>   <!-- micro-interaksi Create Deck: fokus di atas papan ketik, transisi pratinjau (hanya tampilan) -->
   <script src="js/ui/cardpreview.js"></script>   <!-- pratinjau kartu langsung di formulir kartu (memakai FC.face.build dari cardface.js) -->
   <script src="js/ui/app.js"></script>   <!-- kerangka + rute; layar di bawah mendaftar ke FC.app -->
+  <script src="js/ui/tabmotion.js"></script>   <!-- gerak tab bawah: penanda meluncur, ikon memantul, riak sentuhan (hanya tampilan) -->
   <script src="js/ui/home.js"></script>
   <script src="js/ui/decks.js"></script>
   <script src="js/ui/cardmanage.js"></script>   <!-- kelola kartu: seret-urut, pilih banyak, bilah bawah + Urungkan (dipakai mydecks.js) -->
