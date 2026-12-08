@@ -16,6 +16,8 @@
   ];
   var ST_LABEL = ['Baru', 'Belajar', 'Review', 'Belajar ulang'];
   var DIR_LABEL = { f: 'Jepang ke Indonesia', r: 'Indonesia ke Jepang' };
+  /** Satu baris petunjuk di atas tombol bawah (ikon + kalimat pendek); tingginya sama sebelum & sesudah jawaban dibuka. */
+  function footHint(revealed, askText) { return revealed ? h('div.foot-hint', UI.iconEl('history'), h('span', askText)) : h('div.foot-hint.muted', UI.iconEl('eye'), h('span', 'Ketuk kartu untuk melihat jawaban')); }
   var scopeTitle = function (s) { return s.type === 'star' ? 'Kartu Susah' : s.type === 'deck' ? D.titleOf(s.id) : 'Belajar hari ini'; };
 
   /* ---------- rangka layar penuh ---------- */
@@ -93,7 +95,7 @@
     function present(it, show, silent) {
       item = it; revealed = !!show;
       face = FC.face.build(it.card, it.dir, revealed);
-      face.addEventListener('click', function (e) { if (!revealed && !e.target.closest('button,a')) reveal(); });
+      face.addEventListener('click', function (e) { if (!revealed && !e.target.closest('button,a,details')) reveal(); });
       U.clear(V.stage); V.stage.appendChild(face); V.body.scrollTop = 0;
       counts(); drawFoot();
       if (S.get('tts') && it.dir === 'f' && !revealed && !silent) speak(it.card, true);
@@ -109,6 +111,7 @@
 
     function drawFoot() {
       U.clear(V.foot); V.foot.hidden = false;
+      V.foot.appendChild(footHint(revealed, 'Pilih tingkat pengulangan'));
       var main = h('div.foot-main');
       if (!revealed) main.appendChild(h('button.btn.btn-primary.btn-block.reveal', { type: 'button', onclick: reveal }, 'Tampilkan jawaban', h('kbd', 'Spasi')));
       else {
@@ -177,11 +180,12 @@
       FC.bus.emit('progress');
     }
 
-    function onKeyUp(e) { if (e.key === ' ' && UI.topLayer() === V.layer && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) e.preventDefault(); }
+    function onKeyUp(e) { if (e.key === ' ' && UI.topLayer() === V.layer && !/^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test((e.target || {}).tagName || '')) e.preventDefault(); }
     function onKey(e) {
       if (UI.topLayer() !== V.layer || V.dead || !sess) return;
       var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       var k = e.key;
+      if (t && t.tagName === 'SUMMARY' && (k === ' ' || k === 'Enter')) return;          // "Informasi tambahan" sedang difokus: Spasi/Enter membuka-tutupnya
       if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); undo(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (!item) return;
@@ -248,7 +252,7 @@
       revealed = false; V.foot.hidden = false;
       var c = cur();
       face = FC.face.build(c, dir, false);
-      face.addEventListener('click', function (e) { if (!e.target.closest('button,a')) toggle(); });
+      face.addEventListener('click', function (e) { if (!e.target.closest('button,a,details')) toggle(); });
       V.stage.appendChild(face); V.body.scrollTop = 0;
       V.counts.appendChild(h('span.sc.cram-count', h('b.num', (idx + 1) + ' / ' + pile.length)));
       V.prog.firstChild.style.width = ((all.length - pile.length) / all.length * 100) + '%';
@@ -258,6 +262,7 @@
     function toggle() { if (!face) return; revealed = !revealed; face._ans.hidden = !revealed; face.classList.toggle('revealed', revealed); drawFoot(); if (revealed && FC.store.get('tts') && dir === 'r') speak(cur(), true); }
     function drawFoot() {
       U.clear(V.foot);
+      V.foot.appendChild(footHint(revealed, 'Sudah hafal atau masih lupa?'));
       var main = h('div.foot-main');
       if (!revealed) main.appendChild(h('button.btn.btn-primary.btn-block.reveal', { type: 'button', onclick: toggle }, 'Tampilkan jawaban', h('kbd', 'Spasi')));
       else main.appendChild(h('div.grades.two', h('button.grade.grade-hard', { type: 'button', onclick: again }, h('span.g-label', 'Masih lupa')), h('button.grade.grade-good', { type: 'button', onclick: known }, h('span.g-label', 'Sudah hafal'), h('kbd', 'Enter'))));
@@ -275,12 +280,13 @@
     function again() { go(1); }
     function known() { if (!pile.length) return; pile.splice(idx, 1); if (idx >= pile.length) idx = 0; show(); }
     function shuffle() { U.shuffle(pile, Math.random); idx = 0; show(); UI.toast('Kartu diacak'); }
-    function onKeyUp(e) { if (e.key === ' ' && UI.topLayer() === V.layer && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) e.preventDefault(); }
+    function onKeyUp(e) { if (e.key === ' ' && UI.topLayer() === V.layer && !/^(INPUT|TEXTAREA|SELECT|SUMMARY)$/.test((e.target || {}).tagName || '')) e.preventDefault(); }
     function onKey(e) {
       if (UI.topLayer() !== V.layer || V.dead) return;
       var t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
       if (e.ctrlKey || e.metaKey || e.altKey || !pile.length) return;
       var k = e.key;
+      if (t && t.tagName === 'SUMMARY' && (k === ' ' || k === 'Enter')) return;
       if (k === ' ') { e.preventDefault(); toggle(); }
       else if (k === 'Enter') { e.preventDefault(); if (revealed) known(); else toggle(); }
       else if (k === 'ArrowRight') go(1); else if (k === 'ArrowLeft') go(-1);

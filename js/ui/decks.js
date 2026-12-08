@@ -4,7 +4,7 @@
    ===================================================================== */
 (function (root) {
   'use strict';
-  var FC = root.FC, U = FC.util, UI = FC.ui, D = FC.data, h = U.h, ST = FC.scheduler.ST;
+  var FC = root.FC, U = FC.util, UI = FC.ui, D = FC.data, h = U.h, ST = FC.scheduler.ST, KS = FC.cardSearch.kotoba;
   var DU = FC.decksUI = {};
   var state = { group: 'all', q: '' }, refs = {}, built = false;
   var dirNow = function () { return FC.store.get('dir') === 'r' ? 'r' : 'f'; };
@@ -72,8 +72,8 @@
   /* ---------- layar Deck ---------- */
   function build(el) {
     built = true;
-    refs.search = h('input.input', { type: 'search', placeholder: 'Cari deck, bab, atau kanji', 'aria-label': 'Cari deck', autocomplete: 'off', enterkeyhint: 'search' });
-    refs.search.addEventListener('input', U.debounce(function () { state.q = refs.search.value; renderList(); }, 120));
+    refs.search = h('input.input', { type: 'search', placeholder: 'Cari deck, kotoba, atau arti (mis. "keluar")', 'aria-label': 'Cari deck dan kotoba', autocomplete: 'off', enterkeyhint: 'search' });
+    refs.search.addEventListener('input', U.debounce(function () { if (refs.search.value.trim() !== state.q.trim()) kn.show = 20; state.q = refs.search.value; renderList(); }, 120));
     refs.chips = h('div.chips', { role: 'group', 'aria-label': 'Saring menurut kelompok' });
     [{ id: 'all', title: 'Semua' }].concat(D.groups).forEach(function (g) {
       var b = h('button.chip', { type: 'button', 'data-g': g.id, onclick: function () { state.group = g.id; syncChips(); renderList(); } }, g.title);
@@ -100,22 +100,41 @@
     if (!refs.list) return;
     var list = U.clear(refs.list), LS = FC.session.leafStats(), q = state.q.trim();
     syncChips();
-    if (q) {
-      var hits = D.searchDecks(q).filter(function (d) { return state.group === 'all' || d.group === state.group; });
-      if (!hits.length) { list.appendChild(h('div.empty', h('h3', 'Deck tidak ketemu'), h('p', 'Coba kata kunci lain, misalnya "bab 7", "kanji", atau "A2".'))); return; }
-      var shown = hits.slice(0, 60);
-      list.appendChild(h('p.muted.small.result-count', hits.length + ' deck ditemukan' + (hits.length > shown.length ? ', menampilkan ' + shown.length + ' pertama' : '')));
-      list.appendChild(h('div.rows', shown.map(function (d) {
-        var g = D.groupById.get(d.group), par = d.parent ? D.deck(d.parent) : null;
-        return DU.row(d, LS, { where: (g ? g.title : '') + (par ? ', ' + par.title : '') });
-      })));
-      return;
-    }
+    if (q) { searchView(list, LS, q); return; }
     if (FC.store.starCount() && (state.group === 'all')) list.appendChild(h('div.rows.star-rows', starRow()));
     D.groups.forEach(function (g) {
       if (state.group !== 'all' && state.group !== g.id) return;
       list.appendChild(g.user && FC.myDecks ? FC.myDecks.section(LS) : groupSection(g, LS));      // "Deck Saya": deck buatan pengguna (mydecks.js)
     });
+  }
+
+  /* ---------- hasil pencarian: kotoba (semua deck) + deck ---------- */
+  var kn = { load: false, partial: false, show: 20 };
+  function searchView(list, LS, q) {
+    var hits = D.searchDecks(q).filter(function (d) { return state.group === 'all' || d.group === state.group; });
+    var host = h('div.kotoba-results'), found = [];
+    list.appendChild(host);
+    if (!kn.load) {
+      host.appendChild(h('p.muted.small.result-count', 'Menyiapkan pencarian kotoba…'));
+      KS.warm().then(function (ok) { kn.load = true; kn.partial = !ok; if (host.isConnected) renderList(); });
+    } else {
+      found = KS.search(KS.items(), q).filter(function (it) { return state.group === 'all' || it.g[state.group]; });
+      if (found.length) {
+        var dir = dirNow(), shown = found.slice(0, kn.show);
+        host.appendChild(h('p.muted.small.result-count', U.fmtNum(found.length) + ' kotoba ditemukan' + (found.length > shown.length ? ', menampilkan ' + shown.length + ' pertama' : '')));
+        host.appendChild(h('div.citems', shown.map(function (it) { return cardRow(it.c, dir, it.places); })));
+        if (found.length > shown.length) host.appendChild(h('button.btn.btn-quiet.btn-block', { type: 'button', onclick: function () { kn.show += 20; renderList(); } }, 'Tampilkan lebih banyak'));
+      }
+      if (kn.partial) host.appendChild(h('div.banner', h('span', 'Sebagian deck belum bisa dimuat, jadi hasil kotoba bisa kurang lengkap. '), h('button.btn.btn-quiet', { type: 'button', onclick: function () { kn.load = false; renderList(); } }, 'Coba lagi')));
+    }
+    if (hits.length) {
+      var shownD = hits.slice(0, 60);
+      list.appendChild(h('p.muted.small.result-count', hits.length + ' deck ditemukan' + (hits.length > shownD.length ? ', menampilkan ' + shownD.length + ' pertama' : '')));
+      list.appendChild(h('div.rows', shownD.map(function (d) {
+        var g = D.groupById.get(d.group), par = d.parent ? D.deck(d.parent) : null;
+        return DU.row(d, LS, { where: (g ? g.title : '') + (par ? ', ' + par.title : '') });
+      })));
+    } else if (kn.load && !found.length) list.appendChild(h('div.empty', h('h3', 'Tidak ketemu'), h('p', 'Coba arti Indonesia ("keluar"), kanji atau cara baca ("出る", "でる"), atau nama deck ("bab 7").')));
   }
 
   FC.app.register('decks', {
@@ -192,18 +211,9 @@
       h('div.row-main', h('div.row-title', 'Daftar kartu'), h('div.row-sub', U.fmtNum(cards.length) + ' kartu, ketuk untuk melihat detail jadwal')), h('div.row-end', UI.iconEl('chev', 'sm')))));
     if (n.fresh < n.total) {
       body.appendChild(h('button.btn.btn-quiet.btn-danger-quiet.btn-block', { type: 'button', onclick: function () {
-        // kartu dikenali dari isinya: kartu yang sama di dua deck berbagi satu jadwal, jadi resetnya ikut berlaku di deck lain — beri tahu dulu
-        D.loadShared().catch(function () {}).then(function () { return FC.session.resetInfo(id); }).then(function (info) {
-          var extra = info.shared ? ' ' + U.fmtNum(info.shared) + ' kartu di deck ini juga ada di deck lain; jadwalnya satu, jadi di sana ikut kembali jadi baru.' : '';
-          UI.confirm({ title: 'Atur ulang progres deck ini?', text: 'Semua kartu di deck ini kembali jadi baru, di kedua arah.' + extra + ' Riwayat review di Statistik tetap tersimpan. Bisa diurungkan sesaat setelahnya.', ok: 'Atur ulang', danger: true }).then(function (ok) {
-            if (!ok) return;
-            FC.session.resetDeck(id).then(function (res) {
-              FC.bus.emit('progress'); if (!L.closed) fill(L, body, id, cards);
-              UI.toast(res.count + ' catatan kartu direset', { ms: 9000, action: { label: 'Urungkan', onclick: function () {
-                res.undo().then(function () { FC.bus.emit('progress'); if (!L.closed) fill(L, body, id, cards); UI.toast('Dikembalikan.'); });
-              } } });
-            });
-          });
+        UI.confirm({ title: 'Atur ulang progres deck ini?', text: 'Semua kartu di deck ini kembali jadi baru, di kedua arah. Riwayat review di Statistik tetap tersimpan.', ok: 'Atur ulang', danger: true }).then(function (ok) {
+          if (!ok) return;
+          FC.session.resetDeck(id).then(function (k) { UI.toast(k + ' catatan kartu direset'); FC.bus.emit('progress'); fill(L, body, id, cards); });
         });
       } }, 'Atur ulang progres deck'));
     }
@@ -237,7 +247,7 @@
 
   /* ---------- daftar kartu ---------- */
   var STATE_LABEL = { new: 'Baru', learn: 'Sedang belajar', review: 'Review' };
-  function cardRow(c, dir) {
+  function cardRow(c, dir, places) {
     var S = FC.store, cid = D.cid(c), rec = S.getCard(cid + ':' + dir), jp = FC.face.japanese(c), roll = S.get('rollover');
     var kind = !rec ? 'new' : rec.st === ST.REVIEW ? 'review' : 'learn', due = '';
     if (kind === 'review') { var left = U.dayIndex(rec.due, roll) - U.dayIndex(Date.now(), roll); due = left <= 0 ? 'Hari ini' : left === 1 ? 'Besok' : U.fmtInterval(left); }
@@ -248,7 +258,8 @@
       h('div.citem-main',
         h('div.citem-front.jp' + (jp.ruby ? '.has-ruby' : ''), { html: jp.html }),
         c.back && c.back !== c.front ? h('div.citem-read.jp', c.back) : null,
-        c.backSub ? h('div.citem-mean', c.backSub) : null),
+        c.backSub ? h('div.citem-mean', c.backSub) : null,
+        places && places.length ? h('div.citem-hit', h('span.citem-hit-k', places[0]), places.length > 1 ? ' · +' + (places.length - 1) + ' deck lain' : null) : null),
       h('div.citem-end', due ? h('span.citem-due', due) : null, UI.starButton(c)));
   }
 

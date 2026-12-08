@@ -31,6 +31,8 @@
     undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-4',
     speaker: 'M4 9.5v5h4l5 4v-13l-5 4zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11',
     check: 'M5 12.5l4.5 4.5L19 7.5',
+    history: 'M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4.5v4.2h4.2M12 8v4.2l2.8 1.8',      // layar belajar: "Pilih tingkat pengulangan"
+    eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z',      // layar belajar: petunjuk sebelum jawaban dibuka
     close: 'M6 6l12 12M18 6 6 18',
     search: 'M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.2-4.2',
     plus: 'M12 5v14M5 12h14',
@@ -47,7 +49,12 @@
     book: 'M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
     paste: 'M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1zM8 6H6.5A1.5 1.5 0 0 0 5 7.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16M9 12h6M9 16h4',
     share: 'M12 15V4M8 7.5l4-4 4 4M6.5 11H6a1.5 1.5 0 0 0-1.5 1.5v6A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-6A1.5 1.5 0 0 0 18 11h-.5',
-    copy: 'M9 8.5h10.5V20H9zM5 15.5V4h10.5'
+    copy: 'M9 8.5h10.5V20H9zM5 15.5V4h10.5',
+    image: 'M4.5 5.5h15v13h-15zM8.6 10.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8zM4.5 16l4.6-4.6 3.6 3.6 2.8-2.8 4 4',
+    up: 'M6 15l6-6 6 6',
+    move: 'M4 7.5h6.5l2 2.5H20v9H4zM9.5 14.5h6M13.5 12l2.5 2.5-2.5 2.5',
+    sort: 'M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5',
+    grip: 'M9 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2z'
   };
   UI.icon = function (name, cls) {
     var d = P[name] || '';
@@ -166,7 +173,7 @@
             finish(a.value); L.close();
           } }, a.label);
         });
-        var d = h('div.dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title }, h('h2', opts.title), opts.text ? h('p', opts.text) : null, input, opts.input ? err : null, h('div.actions', btns));
+        var d = h('div.dialog', { role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title }, h('h2', opts.title), opts.text ? h('p', opts.text) : null, opts.body || null, input, opts.input ? err : null, h('div.actions', btns));
         if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); var p = btns[opts.actions.findIndex(function (a) { return a.primary; })]; if (p) p.click(); } });
         L.el.appendChild(d);
         setTimeout(function () { (input || d.querySelector('.btn-primary') || d.querySelector('button')).focus(); }, 60);
@@ -202,6 +209,19 @@
     if (tier === 'admin') return h('span.tier.tier-admin', { title: 'Deck admin' }, '💀', h('span.alt', h('span', 'Admin'), h('span', 'Danger')));
     if (tier === 'exclusive') return h('span.tier.tier-exclusive', { title: 'Deck exclusive' }, '👑', 'Exclusive', '💎');
     return h('span.tier.tier-pro', { title: 'Deck pro' }, UI.iconEl('lock', 'sm'), 'PRO');
+  };
+
+  /** Dialog kemajuan yang tidak bisa ditutup (pekerjaan panjang: cadangan, pemulihan). Mengembalikan {set(pecahan 0..1, teks), close()}. */
+  UI.progress = function (title, text) {
+    var bar = h('div.bar', h('i')), msg = h('p.bk-msg', text || ''), closed = false;
+    var L = UI.layer('dialog', function (L) {
+      L.dismissable = false;
+      L.el.appendChild(h('div.dialog', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title }, h('h2', title), msg, bar));
+    }, function () { return false; });
+    return {
+      set: function (f, t) { if (closed) return; bar.firstChild.style.width = Math.round(Math.max(0, Math.min(1, f || 0)) * 100) + '%'; if (t != null) msg.textContent = t; },
+      close: function () { if (closed) return; closed = true; L.close(); }
+    };
   };
 
   /* ---------- toast ---------- */
@@ -244,15 +264,121 @@
   };
 
   /* ---------- lain-lain ---------- */
-  UI.download = function (filename, text, type) {
-    var blob = new Blob([text], { type: type || 'application/json' }), a = document.createElement('a');
+  /* APK: isi berkas dititipkan dulu ke berkas sementara di sisi native (potongan kecil) SEBELUM dialog Android dibuka; dialog
+     "Simpan sebagai" / menu "Bagikan" hanya membawa nama berkas. Dulu seluruh isi ikut dalam satu panggilan: bila Android
+     mematikan/memuat ulang aplikasi saat dialog terbuka, isinya hilang dan berkas yang terbentuk 0 B.
+     Isi boleh teks (string) atau biner (Blob atau Uint8Array, mis. paket cadangan .zip / paket deck .akdeck): biner dikirim per potongan base64 dan didekode di sisi native.
+     APK lama yang belum bisa menulis biner menjawab tanpa `binary: true`; galatnya berkode 'oldapk' supaya pemanggil bisa memakai cadangan JSON. */
+  var CHUNK_BYTES = 196608;      // kelipatan 3 supaya potongan base64 bisa didekode sendiri-sendiri
+  function nativeErr(e) {
+    var m = (e && e.message) || String(e || '');
+    if (/ENOSPC|No space|space left|tidak ada ruang/i.test(m)) m = 'Ruang penyimpanan HP penuh. Kosongkan ruang (hapus berkas atau aplikasi yang tidak dipakai) lalu coba lagi.';
+    var x = new Error(m); x.code = e && e.code; return x;
+  }
+  function nativeSave(filename, payload, o) {
+    o = typeof o === 'string' ? { note: o } : (o || {});   // o = {note, label, title}; string = catatan saja
+    var note = o.note;
+    if (typeof payload !== 'string' && !(payload instanceof Blob)) payload = new Blob([payload]);   // Uint8Array (paket .akdeck) -> Blob
+    var P = function (m, o) { return window.Capacitor.nativePromise('AkatsukiFiles', m, o); };
+    var bin = typeof payload !== 'string', want = bin ? payload.size : new Blob([payload]).size, parts = [], chain = Promise.resolve(), i = 0, j, c;
+    if (!want) return Promise.reject(new Error('Isi berkas kosong.'));
+    var kb = function (n) { return n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB'; };
+    var spaceCheck = P('space', {}).then(function (r) {
+      if (r && r.free != null && r.free < want * 1.3 + 2097152) throw new Error('Ruang penyimpanan HP kurang. Berkas ini ' + kb(want) + ' dan butuh ruang kosong sekitar ' + kb(Math.round(want * 1.3)) + ' (tersisa ' + kb(r.free) + '). Kosongkan ruang lalu coba lagi.');
+    }, function () { /* APK lama tanpa metode ini: lanjut */ });
+    if (bin) { for (i = 0; i < want; i += CHUNK_BYTES) parts.push([i, Math.min(want, i + CHUNK_BYTES)]); }
+    else {
+      while (i < payload.length) { j = Math.min(i + 150000, payload.length); c = payload.charCodeAt(j - 1); if (j < payload.length && c >= 0xD800 && c <= 0xDBFF) j--; parts.push(payload.slice(i, j)); i = j; }
+    }
+    return spaceCheck.then(function () {
+      parts.forEach(function (p, k) {
+        chain = chain.then(function () {
+          if (!bin) return P('stage', { filename: filename, index: k, data: p });
+          return payload.slice(p[0], p[1]).arrayBuffer().then(function (buf) { return P('stage', { filename: filename, index: k, data: FC.media.toB64(buf), encoding: 'base64' }); }).then(function (r) {
+            if (!r || r.binary !== true) { var e = new Error('APK ini belum bisa menyimpan berkas cadangan terkompresi.'); e.code = 'oldapk'; throw e; }
+          });
+        });
+      });
+      return chain;
+    }).then(function () {
+      return UI.dialog({ title: o.title || ((o.label || 'Cadangan') + ' siap'), text: 'Ukuran ' + kb(want) + '. ' + (note ? note + ' ' : '') + '"Simpan ke folder" membuka dialog Android (pilih folder Download). Kalau gagal atau hasilnya kosong, pakai "Bagikan" lalu pilih Drive, Telegram, atau WhatsApp.', cancelValue: false, actions: [
+        { label: 'Batal', value: false }, { label: 'Bagikan', value: 'share' }, { label: 'Simpan ke folder', value: 'save', primary: true }] });
+    }).then(function (mode) {
+      if (!mode) return { cancelled: true };
+      if (mode === 'share') return P('share', { filename: filename }).then(function () { return { shared: true }; });
+      return P('saveAs', { filename: filename }).then(function (r) {
+        if (r && r.cancelled) return r;
+        if (!r || !r.bytes || (bin ? r.bytes !== want : r.bytes < want * 0.98)) throw new Error('Berkas tersimpan tidak lengkap (' + ((r && r.bytes) || 0) + ' dari ' + want + ' byte). Coba tombol "Bagikan".');
+        return r;
+      });
+    }).catch(function (e) { throw nativeErr(e); });
+  }
+  /** Simpan/unduh berkas. data: string (teks), Blob atau Uint8Array (biner). opts = {note, label, title} (teks dialog APK). Mengembalikan null (unduhan browser) atau {uri,name,bytes} / {cancelled} / {shared} / {failed} (APK). */
+  UI.download = function (filename, data, type, opts) {
+    var C = window.Capacitor;
+    if (C && C.nativePromise && C.isNativePlatform && C.isNativePlatform()) {   // APK
+      return nativeSave(filename, typeof data === 'string' || data == null ? String(data) : data, opts).then(function (r) {
+        if (r && r.name) UI.toast('Tersimpan: ' + r.name, { ms: 6000 });
+        return r || {};
+      }).catch(function (e) {
+        var m = (e && e.message) || '';
+        if (e && e.code === 'oldapk') return { failed: true, oldApk: true };
+        UI.alert('Berkas gagal disimpan', /unable to find plugin|not implemented/i.test(m) ? 'Fitur simpan berkas belum terpasang di APK ini. Bangun ulang APK dari zip terbaru.' : (m || 'Coba lagi.'));
+        return { failed: true };
+      });
+    }
+    var blob = data instanceof Blob ? data : new Blob([data], { type: type || 'application/json' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 60000);      // jangan dicabut terlalu cepat: berkas besar bisa terpotong
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 30000);
+    return Promise.resolve(null);
   };
   UI.pickFile = function (accept) {
     return new Promise(function (resolve) {
       var inp = h('input', { type: 'file', accept: accept || '.json', style: { display: 'none' } });
       inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; if (!f) return resolve(null); var r = new FileReader(); r.onload = function () { resolve({ name: f.name, text: r.result }); }; r.onerror = function () { resolve(null); }; r.readAsText(f); });
+      document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 60000);
+    });
+  };
+
+  /** Pilih satu berkas TANPA membacanya ke memori (cadangan besar). Promise<File|null>. */
+  UI.pickBlob = function (accept) {
+    return new Promise(function (resolve) {
+      var done = false, inp = h('input', { type: 'file', accept: accept || '', style: { display: 'none' }, 'aria-hidden': 'true', tabindex: '-1' });
+      var fin = function (f) { if (done) return; done = true; resolve(f || null); };
+      inp.addEventListener('change', function () { fin(inp.files && inp.files[0]); });
+      inp.addEventListener('cancel', function () { fin(null); });
+      document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 600000);
+    });
+  };
+
+  /**
+   * Pilih satu berkas APA PUN dan baca sebagai byte (dipakai impor deck: paket .akdeck atau teks). max = batas ukuran (byte).
+   * Promise<null | {name, size, u8} | {name, size, tooBig:true} | {name, size, failed:true}>. Tanpa izin tambahan.
+   */
+  UI.pickBinary = function (accept, max) {
+    return new Promise(function (resolve) {
+      var done = false, inp = h('input', { type: 'file', accept: accept || '', style: { display: 'none' }, 'aria-hidden': 'true', tabindex: '-1' });
+      var fin = function (v) { if (done) return; done = true; resolve(v); };
+      inp.addEventListener('cancel', function () { fin(null); });
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0]; if (!f) return fin(null);
+        if (max && f.size > max) return fin({ name: f.name, size: f.size, tooBig: true });
+        var r = new FileReader();
+        r.onload = function () { fin({ name: f.name, size: f.size, u8: new Uint8Array(r.result) }); };
+        r.onerror = function () { fin({ name: f.name, size: f.size, failed: true }); };
+        r.readAsArrayBuffer(f);
+      });
+      document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 60000);
+    });
+  };
+
+  /** Pilih satu gambar dari galeri atau penyimpanan perangkat (tanpa izin tambahan). Promise<File|null>. */
+  UI.pickImage = function () {
+    return new Promise(function (resolve) {
+      var done = false, inp = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' }, 'aria-hidden': 'true', tabindex: '-1' });
+      var fin = function (f) { if (done) return; done = true; resolve(f || null); };
+      inp.addEventListener('change', function () { fin(inp.files && inp.files[0]); });
+      inp.addEventListener('cancel', function () { fin(null); });
       document.body.appendChild(inp); inp.click(); setTimeout(function () { inp.remove(); }, 60000);
     });
   };
