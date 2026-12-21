@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>/* sinkron tema dengan aplikasi induk: ?theme=dark|light atau pesan {type:'fc-theme'} */(function(){try{var m=/[?&]theme=(dark|light)/.exec(location.search);var r=document.documentElement;if(m)r.setAttribute('data-theme',m[1]);addEventListener('message',function(e){var d=e.data;if(d&&d.type==='fc-theme'&&(d.theme==='dark'||d.theme==='light'))r.setAttribute('data-theme',d.theme);});}catch(e){}})();</script>
+<script>/* sinkron tema & ukuran dengan aplikasi induk: ?theme=dark|light&size=s|m atau pesan {type:'fc-theme'} / {type:'fc-size'} (besar = ukuran asli) */(function(){try{var m=/[?&]theme=(dark|light)/.exec(location.search);var r=document.documentElement;var Z={m:.88,s:.76};var zm=function(k){r.style.zoom=Z[k]||'';};var q=/[?&]size=([sm])/.exec(location.search);if(q)zm(q[1]);if(m)r.setAttribute('data-theme',m[1]);addEventListener('message',function(e){var d=e.data;if(d&&d.type==='fc-theme'&&(d.theme==='dark'||d.theme==='light'))r.setAttribute('data-theme',d.theme);if(d&&d.type==='fc-size')zm(d.size);});}catch(e){}})();</script>
 <title>Latihan Bunpou A1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -469,6 +469,8 @@ const fb = $('#furi');
 function setFuri() { document.body.classList.toggle('nofuri', !store.furi); fb.setAttribute('aria-pressed', String(store.furi)); }
 fb.addEventListener('click', () => { store.furi = !store.furi; save(); setFuri(); });
 setFuri(); home();
+// tautan langsung dari “Eksperimen merangkai kalimat”: ?lesson=N membuka bab N
+(function () { var m = /[?&]lesson=(\d+)/.exec(location.search); if (m && LES[+m[1]]) startLesson(+m[1]); })();
 })();
 </script>
 </body>

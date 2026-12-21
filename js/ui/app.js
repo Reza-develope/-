@@ -5,6 +5,7 @@
 (function (root) {
   'use strict';
   var FC = root.FC, U = FC.util, UI = FC.ui, h = U.h;
+  function T(s) { return FC.i18n ? FC.i18n.t(s) : s; }
 
   var TABS = [
     { id: 'home', label: 'Beranda', icon: 'home' },
@@ -40,16 +41,28 @@
     var furi = h('button.furi-toggle', { type: 'button', id: 'furiToggle', 'aria-pressed': 'false', title: 'Tampilkan furigana (cara baca) di atas kanji' },
       h('span.jp', 'ふりがな'), h('span.mini-switch', { 'aria-hidden': 'true' }));
     furi.addEventListener('click', function () { FC.store.set('furigana', !FC.store.get('furigana')); });
-    U.$('#topbar').appendChild(h('div.brand', moon.el, h('div.brand-text', h('span.brand-name', '赤月'), h('span.brand-sub', 'Belajar Bahasa Jepang'))));
+    U.$('#topbar').appendChild(h('div.brand', moon.el, h('div.brand-text', h('span.brand-name', '赤月'), h('span.brand-sub', T('Belajar Bahasa Jepang')))));
     U.$('#topbar').appendChild(furi);
 
     var bar = U.$('#tabbar');
     TABS.forEach(function (t) {
-      var b = h('button.tab', { type: 'button', 'data-tab': t.id, onclick: function () { A.go(t.id); } }, UI.iconEl(t.icon), h('span', t.label));
+      var b = h('button.tab', { type: 'button', 'data-tab': t.id, onclick: function () { A.go(t.id); } }, UI.iconEl(t.icon), h('span', T(t.label)));
       bar.appendChild(b);
     });
   }
   function syncFuri() { var b = U.$('#furiToggle'); if (b) b.setAttribute('aria-pressed', FC.store.get('furigana') ? 'true' : 'false'); }
+
+  /* ---------- bahasa tampilan: perbarui label tab, subjudul bilah atas, judul halaman, lalu gambar ulang layar aktif ---------- */
+  function relabel() {
+    U.$$('#tabbar .tab').forEach(function (b) {
+      var id = b.getAttribute('data-tab'), t = TABS.filter(function (x) { return x.id === id; })[0], s = b.querySelector('span:not(.pip)');
+      if (t && s) s.textContent = T(t.label);
+    });
+    var bs = U.$('.brand-sub'); if (bs) bs.textContent = T('Belajar Bahasa Jepang');
+    var cur = TABS.filter(function (x) { return x.id === current; })[0];
+    if (cur) document.title = (current === 'home' ? '' : T(cur.label) + ' — ') + 'Belajar Bahasa Jepang kelas 赤月';
+    A.refresh();
+  }
 
   /* ---------- rute ---------- */
   function show(tab) {
@@ -61,7 +74,7 @@
     var el = U.$('#screen-' + tab), m = mods[tab];
     if (m.show) m.show(el, changed); else m.render(el);
     if (changed) window.scrollTo(0, 0);
-    document.title = (tab === 'home' ? '' : TABS.filter(function (t) { return t.id === tab; })[0].label + ' — ') + 'Belajar Bahasa Jepang kelas 赤月';
+    document.title = (tab === 'home' ? '' : T(TABS.filter(function (t) { return t.id === tab; })[0].label) + ' — ') + 'Belajar Bahasa Jepang kelas 赤月';
   }
   function route() { var m = /^#\/([a-z]+)/.exec(location.hash); show(m ? m[1] : 'home'); }
 
@@ -86,6 +99,7 @@
       FC.store.onChange(function (keys) {
         if (keys.indexOf('theme') >= 0) applyTheme();
         if (keys.indexOf('uiSize') >= 0) applySize();
+        if (keys.indexOf('lang') >= 0) { relabel(); setTimeout(function () { location.reload(); }, 250); }   // sebagian teks dibentuk saat memuat, jadi muat ulang agar merata
         if (keys.indexOf('furigana') >= 0) { syncFuri(); FC.bus.emit('furigana'); }
         if (keys.some(function (k) { return ['dir', 'newPerDay', 'revPerDay', 'rollover', 'active', 'dr'].indexOf(k) >= 0; })) FC.bus.emit('progress');
       });

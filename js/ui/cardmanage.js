@@ -168,7 +168,7 @@
       title: 'Pindah ke nomor berapa?', text: 'Kartu ' + o.from + ' dari ' + U.fmtNum(o.total) + '. Isi 1 sampai ' + U.fmtNum(o.total) + '.', cancelValue: null,
       input: { type: 'number', placeholder: '1 – ' + o.total, label: 'Nomor tujuan' },
       actions: [
-        { label: 'Batal', value: null },
+        { label: __t('Batal'), value: null },
         { label: 'Pindahkan', value: true, primary: true, onclick: function (ctx) {
           var raw = String(ctx.input.value || '').trim(), n = Math.floor(+raw);
           if (!raw || !isFinite(n) || n < 1 || n > o.total) { ctx.error.textContent = 'Isi angka antara 1 dan ' + U.fmtNum(o.total) + '.'; ctx.shake(); return false; }

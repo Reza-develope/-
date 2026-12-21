@@ -93,7 +93,7 @@
     svgEl.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') el.hidden = true; });
   }
   function twin(headers, rows, label) {
-    return h('details.twin', h('summary', label || 'Lihat sebagai tabel'),
+    return h('details.twin', h('summary', label || __t('Lihat sebagai tabel')),
       h('div.tbl-wrap', h('table.tbl', h('thead', h('tr', headers.map(function (x, i) { return h('th' + (i ? '.r' : ''), { scope: 'col' }, x); }))),
         h('tbody', rows.map(function (r) { return h('tr', r.map(function (x, i) { return i ? h('td.r.num', String(x)) : h('th', { scope: 'row' }, String(x)); })); })))));
   }
@@ -127,7 +127,7 @@
       var o = D.perDay.get(idx), n = o ? o.n : 0;
       return { text: U.fmtDayShort(idx) + ': ' + (n ? U.fmtNum(n) + ' jawaban' : 'tidak belajar'), x: padL + c * step + cell / 2, y: padT + r * step };
     });
-    var legend = h('div.heat-legend', h('span', 'Sedikit'), [0, 1, 2, 3, 4].map(function (l) { return h('i.sw.lv' + l); }), h('span', 'Banyak'));
+    var legend = h('div.heat-legend', h('span', __t('Sedikit')), [0, 1, 2, 3, 4].map(function (l) { return h('i.sw.lv' + l); }), h('span', __t('Banyak')));
     var rows = []; for (var j = 0; j < 30; j++) { var ix = today - j, p = D.perDay.get(ix); rows.push([U.fmtDayShort(ix), p ? p.n : 0, p && p.ms ? U.fmtDur(p.ms) : '-']); }
     return h('div', wrap, legend, twin(['Tanggal', 'Jawaban', 'Waktu'], rows, 'Lihat 30 hari terakhir sebagai tabel'));
   }
@@ -158,15 +158,15 @@
     tip(wrap, svgEl, W, function (x) {
       var i = Math.floor((x - padL) / slot); if (i < 0 || i >= n) return null;
       var bx = padL + slot * i + slot / 2, by = padT + ph - counts[i] / top * ph;
-      return { text: (i === 0 ? 'Hari ini' : U.fmtDayShort(today + i)) + ': ' + U.fmtNum(counts[i]) + ' kartu', x: bx, y: Math.min(by, padT + ph - 4) };
+      return { text: (i === 0 ? __t('Hari ini') : U.fmtDayShort(today + i)) + ': ' + U.fmtNum(counts[i]) + ' kartu', x: bx, y: Math.min(by, padT + ph - 4) };
     });
-    var rows = counts.map(function (v, i) { return [i === 0 ? 'Hari ini' : U.fmtDayShort(today + i), v]; });
+    var rows = counts.map(function (v, i) { return [i === 0 ? __t('Hari ini') : U.fmtDayShort(today + i), v]; });
     return h('div', wrap, h('p.vnote', 'Hari ini ada di paling kiri; kartu yang terlambat dihitung di sana.'), twin(['Hari', 'Kartu jatuh tempo'], rows));
   }
 
   /* ---------- status kartu (batang segmen tinggi) ---------- */
   function stateBar(st) {
-    var parts = [['Belajar', st.learn, 'p1'], ['Muda', st.young, 'p2'], ['Matang', st.mature, 'p3']], total = st.learn + st.young + st.mature;
+    var parts = [[__t('Belajar'), st.learn, 'p1'], [__t('Muda'), st.young, 'p2'], [__t('Matang'), st.mature, 'p3']], total = st.learn + st.young + st.mature;
     if (!total) return h('p.muted', 'Belum ada kartu yang dipelajari di arah ini.');
     var bar = h('div.stackbar', { role: 'img', 'aria-label': parts.map(function (p) { return p[0] + ' ' + p[1]; }).join(', ') });
     parts.forEach(function (p) {
@@ -211,14 +211,14 @@
       return { text: 'Minggu ' + (7 - best.i === 0 ? 'ini' : (7 - best.i) + ' minggu lalu') + ': ' + pct(best.p) + ' dari ' + best.n + ' review', x: X(best.i), y: Y(best.p) };
     });
     var rows = data.map(function (p) { var s = todayIdx - 7 * (7 - p.i) - 6, dt = new Date(s * U.DAY); return [dt.getUTCDate() + ' ' + U.BLN[dt.getUTCMonth()], p.n, p.p == null ? '-' : pct(p.p)]; });
-    return h('div', wrap, h('p.vnote', 'Garis tipis menunjukkan target retensi ' + pct(target) + '. Retensi = jawaban selain Lagi pada kartu review.'), twin(['Mulai minggu', 'Review', 'Retensi'], rows));
+    return h('div', wrap, h('p.vnote', 'Garis tipis menunjukkan target retensi ' + pct(target) + '. Retensi = jawaban selain Lagi pada kartu review.'), twin(['Mulai minggu', __t('Review'), __t('Retensi')], rows));
   }
 
   /* ---------- sebaran jawaban ---------- */
   function answerBars(ans) {
     var total = ans[1] + ans[2] + ans[3] + ans[4];
     if (!total) return h('p.muted', 'Belum ada jawaban dalam 30 hari terakhir.');
-    var max = Math.max(ans[1], ans[2], ans[3], ans[4]), names = ['', 'Lagi', 'Sulit', 'Bagus', 'Mudah'];
+    var max = Math.max(ans[1], ans[2], ans[3], ans[4]), names = ['', __t('Lagi'), __t('Sulit'), __t('Bagus'), __t('Mudah')];
     return h('div.hbars', [1, 2, 3, 4].map(function (g) {
       return h('div.hbar', h('span.hb-l', names[g]), h('div.hb-track', h('i', { style: { width: (ans[g] / max * 100) + '%' } })), h('span.hb-v.num', U.fmtNum(ans[g]) + ' ', h('em', pct(ans[g] / total))));
     }));
@@ -229,35 +229,35 @@
     var token = ++state.token;
     U.clear(el);
     var dir = S.get('dir') === 'r' ? 'r' : 'f';
-    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', 'Statistik'), h('p.screen-sub', 'Arah kartu: ' + (dir === 'r' ? 'Indonesia ke Jepang' : 'Jepang ke Indonesia') + '. Ubah di Pengaturan.'))));
-    var holder = h('div.stats', h('p.muted', 'Menghitung…'));
+    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', window.FC.i18n.t('Statistik')), h('p.screen-sub', __t('Arah kartu: ') + (dir === 'r' ? __t('Indonesia ke Jepang') : __t('Jepang ke Indonesia')) + __t('. Ubah di Pengaturan.')))));
+    var holder = h('div.stats', h('p.muted', __t('Menghitung…')));
     el.appendChild(holder);
     S.allLog().then(function (log) {
       if (token !== state.token || !holder.isConnected) return;
       var D = STATS.compute(log), st = cardStates(dir), target = S.get('dr');
       U.clear(holder);
       if (!log.length && !S.allCards().size && !D.perDay.size) {
-        holder.appendChild(h('div.empty', h('h3', 'Belum ada data'), h('p', 'Selesaikan sesi belajar pertamamu, lalu grafik dan angka di sini akan terisi.'),
-          h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: function () { FC.app.go('home'); } }, 'Ke Beranda'))));
+        holder.appendChild(h('div.empty', h('h3', __t('Belum ada data')), h('p', 'Selesaikan sesi belajar pertamamu, lalu grafik dan angka di sini akan terisi.'),
+          h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: function () { FC.app.go('home'); } }, __t('Ke Beranda')))));
         return;
       }
       var tod = D.perDay.get(D.today) || { n: 0, ms: 0 }, rr = D.ret.n >= 10 ? D.ret.ok / D.ret.n : null;
       holder.appendChild(h('div.kpis',
-        kpi('Hari ini', h('span', U.fmtNum(tod.n), h('small', ' kartu')), tod.ms ? U.fmtDur(tod.ms) : tod.n ? 'waktu tidak tercatat' : 'belum belajar'),
-        kpi('Beruntun', h('span', U.fmtNum(D.streak.current), h('small', ' hari')), 'terpanjang ' + D.streak.longest + ' hari'),
-        kpi('Retensi 30 hari', rr == null ? '-' : pct(rr), rr == null ? 'butuh 10 review' : 'target ' + pct(target)),
-        kpi('Dipelajari', h('span', U.fmtNum(st.cards.size), h('small', ' kartu')), U.fmtNum(st.mature) + ' sudah matang')));
-      holder.appendChild(section('Aktivitas', '20 minggu terakhir. Warna yang lebih pekat berarti lebih banyak jawaban.', heatmap(D)));
+        kpi(__t('Hari ini'), h('span', U.fmtNum(tod.n), h('small', ' kartu')), tod.ms ? U.fmtDur(tod.ms) : tod.n ? 'waktu tidak tercatat' : 'belum belajar'),
+        kpi(__t('Beruntun'), h('span', U.fmtNum(D.streak.current), h('small', ' hari')), 'terpanjang ' + D.streak.longest + ' hari'),
+        kpi(__t('Retensi 30 hari'), rr == null ? '-' : pct(rr), rr == null ? 'butuh 10 review' : 'target ' + pct(target)),
+        kpi(__t('Dipelajari'), h('span', U.fmtNum(st.cards.size), h('small', ' kartu')), U.fmtNum(st.mature) + ' sudah matang')));
+      holder.appendChild(section(__t('Aktivitas'), '20 minggu terakhir. Warna yang lebih pekat berarti lebih banyak jawaban.', heatmap(D)));
       var fwrap = h('div'), draw = function () { U.clear(fwrap); fwrap.appendChild(forecastChart(forecast(state.range, dir, D.today), D.today)); };
-      var seg = h('div.seg.seg-sm', { role: 'radiogroup', 'aria-label': 'Rentang jadwal' }, [7, 14, 30].map(function (n) {
+      var seg = h('div.seg.seg-sm', { role: 'radiogroup', 'aria-label': __t('Rentang jadwal') }, [7, 14, 30].map(function (n) {
         var b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.range === n) }, n + ' hari');
         b.addEventListener('click', function () { state.range = n; U.$$('button', seg).forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); draw(); }); return b;
       }));
       draw();
-      holder.appendChild(section('Jadwal jatuh tempo', 'Berapa kartu yang harus kamu ulang tiap hari ke depan.', h('div', seg, fwrap)));
-      holder.appendChild(section('Status kartu', null, stateBar(st)));
-      holder.appendChild(section('Retensi', 'Seberapa sering kamu masih ingat saat kartu muncul, per minggu.', retentionChart(D.weeks, target)));
-      holder.appendChild(section('Jawaban 30 hari', null, answerBars(D.ans)));
+      holder.appendChild(section(__t('Jadwal jatuh tempo'), __t('Berapa kartu yang harus kamu ulang tiap hari ke depan.'), h('div', seg, fwrap)));
+      holder.appendChild(section(__t('Status kartu'), null, stateBar(st)));
+      holder.appendChild(section(__t('Retensi'), __t('Seberapa sering kamu masih ingat saat kartu muncul, per minggu.'), retentionChart(D.weeks, target)));
+      holder.appendChild(section(__t('Jawaban 30 hari'), null, answerBars(D.ans)));
     }).catch(function (e) { U.clear(holder); holder.appendChild(h('div.banner.err', 'Statistik gagal dihitung: ' + ((e && e.message) || e))); });
   }
 

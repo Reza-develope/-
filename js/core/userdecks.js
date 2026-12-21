@@ -24,6 +24,7 @@
      jadi menghapus salah satu kartu tidak menghapus gambar yang masih dipakai kartu lain). Kartu yang dipindah ke deck lain MEMPERTAHANKAN ID-nya
      (jadwal, riwayat, dan bintang ikut utuh); di rekaman "ud:" tujuan kartu itu diberi penanda `o` = deck asal ID, yang menjadi satu-satunya syarat
      agar ID berawalan deck lain diterima saat memuat (tanpa `o`, ID asing tetap dianggap rusak dan diberi ID baru).
+   • Bagian (part): sebuah deck bisa dibagi jadi beberapa part DI DALAM deck itu (bukan deck baru): tiap kartu membawa nomor bagian `p` di rekaman "ud:"; lihat "bagian (part) di dalam satu deck".
    Tanpa DOM. Dites di tools/test-userdecks.js, tools/test-media.js, tools/test-cardinfo.js, tools/test-richtext.js, dan tools/test-cardmanage.js.
    ===================================================================== */
 (function (root) {
@@ -34,7 +35,7 @@
   var U = FC.util, RT = FC.richText;
 
   var KEY = 'ud:', XKEY = 'ux:', FKEY = 'uf:', ID_RE = /^u_[a-z0-9]{4,16}$/, MEDIA_RE = /^m_[a-z0-9]{6,20}$/;
-  var LIMITS = { decks: 100, cards: 3000, title: 60, sub: 80, front: 100, back: 150, backSub: 300, example: 300, exampleMeaning: 300, paste: 600000,
+  var LIMITS = { decks: 100, cards: 3000, parts: 20, title: 60, sub: 80, front: 100, back: 150, backSub: 300, example: 300, exampleMeaning: 300, paste: 600000,
     note: 500, mnemonic: 300, syn: 150, ant: 150, remark: 500, tag: 24, tags: 10 };      // batas informasi tambahan (kolom teks, panjang satu tag, jumlah tag)
   var TYPES = ['noun', 'verb', 'i-adj', 'na-adj', 'pronoun', 'adjective', 'kanji'];     // sama dengan label di cardface.js
   // Kelas karakter ditulis lewat kode angka (bukan literal) supaya berkas tetap bersih dari karakter tak terlihat.
@@ -256,6 +257,7 @@
         if (c.example) o.example = c.example;
         if (c.exampleMeaning) o.exampleMeaning = c.exampleMeaning;
         if (c.type) o.type = c.type;
+        if (c._p) o.p = c._p;                                  // nomor bagian (part) di dalam deck; lihat "bagian (part) di dalam satu deck" di bawah
         return o;
       })
     };
@@ -275,19 +277,23 @@
       var own = !!m && m[1] === id, moved = !!m && !own && ID_RE.test(m[1]) && asText(rc.o) === m[1];      // pindahan dari deck lain sah hanya bila bertanda `o`
       if (!m || !(own || moved) || seen.has(cid) || (claimed && claimed.has(cid))) { orphans.push(f); return; }      // id rusak, ganda, atau sudah dipegang deck lain: diberi id baru di bawah
       seen.add(cid); if (own) { var n = parseInt(m[2], 36); if (n > maxSeq) maxSeq = n; }
-      rec.cards.push(makeCard(cid, f));
+      var mc = makeCard(cid, f), pn = Math.floor(+rc.p);
+      if (pn >= 1 && pn <= PART_NO_MAX) setPartNo(mc, pn);        // nomor bagian: hanya bilangan bulat yang wajar, selebihnya diabaikan
+      rec.cards.push(mc);
     });
     rec.meta.seq = Math.max(Math.floor(+raw.seq) || 1, maxSeq + 1);
     orphans.forEach(function (f) { rec.cards.push(makeCard(nextCardId(rec), f)); });
+    settle(rec);
     return rec;
   }
   /** Id semua kartu yang dipegang deck pengguna lain (selain `id`). */
   function idsOutside(id) { var out = new Set(); decks.forEach(function (r, k) { if (k !== id) r.cards.forEach(function (c) { out.add(c._id); }); }); return out; }
-  function install(rec) { decks.set(rec.meta.id, rec); D().setUserDeck(rec.meta, rec.cards); }
+  function install(rec) { decks.set(rec.meta.id, rec); D().setUserDeck(rec.meta, rec.cards, partsOf(rec)); }
   /** Simpan perubahan: perbarui memori (FC.data) lalu penyimpanan. */
   function commit(rec) {
+    settle(rec);
     rec.meta.updated = Date.now();
-    D().setUserDeck(rec.meta, rec.cards);
+    D().setUserDeck(rec.meta, rec.cards, partsOf(rec));
     var p = S().setKv(KEY + rec.meta.id, stored(rec)), jobs = [p];
     [[extrasOf(rec), XKEY], [fmtRecOf(rec), FKEY]].forEach(function (pair) {      // gambar (ux) dan format teks (uf): ditulis hanya bila berubah, dihapus bila habis
       var x = pair[0], k = pair[1] + rec.meta.id, had = S().getKv(k);
@@ -348,6 +354,146 @@
     decks.set(id, rec); commit(rec);
     return { ok: true, id: id, added: res.added, skipped: res.skipped, capped: res.capped };
   };
+
+  /* ---------- bagian (part) di dalam satu deck ---------- */
+  /* Deck tetap SATU deck: satu rekaman "ud:", satu daftar kartu, satu id. Yang ditambahkan hanya nomor bagian pada tiap kartu (kartu._p, disimpan sebagai
+     `p` di rekaman "ud:"), jadi menambah, mengurutkan, memindah, menghapus, mengekspor, dan jadwal belajar bekerja persis seperti biasa, dan membagi deck
+     tidak menyentuh satu pun catatan belajar. FC.data memasang tiap bagian sebagai deck anak maya "<id deck>_p<nomor>" (data.js), sehingga lembar deck
+     menampilkannya di daftar "Bagian" seperti Bab pada deck bawaan. Semua kartu punya nomor bagian atau tidak satu pun (settle): kartu baru, impor, atau
+     pindahan dari deck lain masuk ke bagian terakhir. Nomor bersifat tetap (bukan urutan tampil): bagian yang kosong tidak ditampilkan, sisanya diberi
+     nama "Part 1…n" menurut urutannya, dan deck yang hanya punya satu bagian dianggap tidak dibagi. */
+  var PART_NO_MAX = 99;
+  function setPartNo(c, n) { if (n > 0) Object.defineProperty(c, '_p', { value: n, writable: true, configurable: true, enumerable: false }); else delete c._p; }
+  /** Bagian-bagian deck, urut nomor: [{n, cards}], atau [] bila deck tidak dibagi (tanpa nomor, atau hanya satu bagian yang berisi). */
+  function partsOf(rec) {
+    var max = 0;
+    rec.cards.forEach(function (c) { if (c._p > max) max = c._p; });
+    if (!max) return [];
+    var by = new Map();
+    rec.cards.forEach(function (c) { var n = c._p || max, a = by.get(n); if (!a) by.set(n, a = []); a.push(c); });
+    if (by.size < 2) return [];
+    return Array.from(by.keys()).sort(function (x, y) { return x - y; }).map(function (n) { return { n: n, cards: by.get(n) }; });
+  }
+  /** Semua kartu punya nomor bagian atau tidak satu pun: kartu tanpa nomor (baru ditambah, diimpor, atau pindahan) masuk ke bagian terakhir. */
+  function settle(rec) {
+    var max = 0;
+    rec.cards.forEach(function (c) { if (c._p > max) max = c._p; });
+    if (max) rec.cards.forEach(function (c) { if (!c._p) setPartNo(c, max); });
+  }
+  /** Beri nomor menurut urutan kartu. sizes = ukuran tiap bagian; kosong = lepas semua bagian. */
+  function assignParts(rec, sizes) {
+    var upto = 0, k = 0;
+    rec.cards.forEach(function (c, i) {
+      if (!sizes.length) { setPartNo(c, 0); return; }
+      while (k < sizes.length - 1 && i >= upto + sizes[k]) { upto += sizes[k]; k++; }
+      setPartNo(c, k + 1);
+    });
+  }
+  /** Buang id bagian yang sudah tidak ada dari daftar sesi harian (setelah deck dibagi ulang atau disatukan). */
+  function pruneActive() {
+    var st = S(), cur = st.get('active') || [], data = D();
+    var keep = cur.filter(function (x) { return !/^u_[a-z0-9]+_p\d+$/.test(x) || !!data.deck(x); });
+    if (keep.length !== cur.length) st.set('active', keep);
+  }
+
+  /** Ukuran tiap part saat `total` kartu dibagi `n`: sama rata, sisanya masuk ke part paling depan. */
+  function partSizes(total, n) {
+    var out = [], base = Math.floor(total / n), extra = total % n;
+    for (var i = 0; i < n; i++) out.push(base + (i < extra ? 1 : 0));
+    return out;
+  }
+  UD.partSizes = partSizes;
+  /**
+   * Rencana "bagi jadi part" untuk isian mentah `cards`: buang yang tak sah dan kembar (urutan tetap), lalu tentukan jumlah part
+   * (dibatasi jumlah kartu dan LIMITS.parts) dan ukuran tiap part. Pratinjau dan UD.createParts memakai ini, jadi hasilnya selalu sama. Tidak menyimpan apa pun.
+   */
+  UD.partPlan = function (cards, parts) {
+    var seen = new Set(), pool = [], dup = 0, bad = 0;
+    (Array.isArray(cards) ? cards : []).forEach(function (raw) {
+      var f = fields(raw); if (problem(f)) { bad++; return; }
+      var s = sig(f); if (seen.has(s)) { dup++; return; }
+      seen.add(s); pool.push(raw);
+    });
+    var n = Math.max(1, Math.min(Math.floor(+parts) || 1, pool.length || 1, LIMITS.parts));
+    return { cards: pool, parts: pool.length ? n : 0, sizes: pool.length ? partSizes(pool.length, n) : [], dup: dup, bad: bad };
+  };
+  /**
+   * Buat SATU deck yang kartunya dibagi rata jadi part di dalamnya (sesuai urutan). Satu part = deck biasa tanpa part.
+   * opts = {title, sub, cards:[isian mentah], parts, into?}. `into` = id deck yang masih kosong: deck itu dipakai (judul dan keterangannya tetap), bukan deck baru.
+   * Semua atau tidak sama sekali (batas deck dan kartu dicek dulu). Mengembalikan {ok, id, ids:[id], parts, added, skipped, sizes}, atau {ok:false, error}.
+   */
+  UD.createParts = function (opts) {
+    opts = opts || {};
+    var title = clean(opts.title, LIMITS.title);
+    if (!title) return { ok: false, error: 'Beri nama deck dulu.' };
+    var plan = UD.partPlan(opts.cards, opts.parts);
+    if (!plan.parts) return { ok: false, error: 'Tidak ada kartu yang bisa dibuat.' };
+    if (plan.cards.length > LIMITS.cards) return { ok: false, error: 'Satu deck maksimal ' + U.fmtNum(LIMITS.cards) + ' kartu.' };
+    var first = opts.into && decks.get(opts.into), reuse = !!first && first.cards.length === 0;      // deck kosong yang diberikan dipakai sebagai wadahnya
+    if (!reuse && decks.size >= LIMITS.decks) return { ok: false, error: 'Maksimal ' + LIMITS.decks + ' deck. Hapus deck yang tidak dipakai dulu.' };
+    var rec, now = Date.now();
+    if (reuse) rec = first;
+    else {
+      var id = newDeckId();
+      rec = { meta: { id: id, title: title, sub: clean(opts.sub, LIMITS.sub), created: now, updated: now, seq: 1 }, cards: [] };
+      decks.set(id, rec);
+    }
+    var res = fill(rec, plan.cards), n = Math.min(plan.parts, rec.cards.length), sizes = n > 1 ? partSizes(rec.cards.length, n) : [];
+    assignParts(rec, sizes);
+    commit(rec);
+    return { ok: true, id: rec.meta.id, ids: [rec.meta.id], parts: sizes.length || 1, added: res.added, skipped: plan.dup + plan.bad + res.skipped, sizes: sizes.length ? sizes : [rec.cards.length] };
+  };
+  /**
+   * Bagi kartu deck jadi `n` part di dalam deck itu sendiri, sama rata sesuai urutan kartu (sisa masuk ke part paling depan). n = 1 menyatukan lagi
+   * (semua nomor bagian dilepas). Deck tetap satu dan jadwal belajar tidak berubah. Mengembalikan {ok, parts (0 = tidak dibagi), sizes, undo()};
+   * undo() mengembalikan nomor bagian semula.
+   */
+  UD.splitDeck = function (id, n) {
+    var rec = decks.get(id); if (!rec) return { ok: false, error: 'Deck tidak ditemukan.' };
+    var total = rec.cards.length;
+    if (!total) return { ok: false, error: 'Deck masih kosong. Tambahkan kartu dulu.' };
+    n = Math.floor(+n); if (!isFinite(n) || n < 1) n = 1;
+    n = Math.min(n, LIMITS.parts, total);
+    var snap = rec.cards.map(function (c) { return [c, c._p || 0]; }), sizes = n > 1 ? partSizes(total, n) : [];
+    assignParts(rec, sizes); commit(rec); pruneActive();
+    var used = false;
+    return {
+      ok: true, parts: sizes.length, sizes: sizes,
+      undo: function () {
+        if (used || decks.get(id) !== rec) return false;
+        used = true;
+        var here = new Set(rec.cards); snap.forEach(function (x) { if (here.has(x[0])) setPartNo(x[0], x[1]); });
+        commit(rec); pruneActive();
+        return true;
+      }
+    };
+  };
+  /** Part sebuah deck: { count (0 = tidak dibagi), list:[{n (nomor tetap), rank (urutan tampil, mulai 1), id (id deck maya), count}] }. */
+  UD.partsInfo = function (id) {
+    var rec = decks.get(id), ps = rec ? partsOf(rec) : [];
+    return { count: ps.length, list: ps.map(function (p, i) { return { n: p.n, rank: i + 1, id: id + '_p' + p.n, count: p.cards.length }; }) };
+  };
+  /** Pindahkan kartu ke part lain di deck yang sama (n = nomor tetap part tujuan, lihat UD.partsInfo). Jadwal belajar tidak berubah. Mengembalikan {ok, count, undo()}. */
+  UD.moveToPart = function (id, cardIds, n) {
+    var rec = decks.get(id); if (!rec) return { ok: false, error: 'Deck tidak ditemukan.' };
+    var ps = partsOf(rec), found = ps.some(function (p) { return p.n === n; });
+    if (!found) return { ok: false, error: 'Part tujuan tidak ditemukan.' };
+    var want = wanted(cardIds), picks = rec.cards.filter(function (c) { return want.has(c._id) && c._p !== n; });
+    if (!picks.length) return { ok: false, error: want.size ? 'Kartu itu sudah ada di part tersebut.' : 'Pilih kartu dulu.' };
+    var snap = picks.map(function (c) { return [c, c._p || 0]; }), used = false;
+    picks.forEach(function (c) { setPartNo(c, n); });
+    commit(rec); pruneActive();
+    return {
+      ok: true, count: picks.length,
+      undo: function () {
+        if (used || decks.get(id) !== rec) return false;
+        used = true;
+        var here = new Set(rec.cards); snap.forEach(function (x) { if (here.has(x[0])) setPartNo(x[0], x[1]); });
+        commit(rec); pruneActive();
+        return true;
+      }
+    };
+  };
   UD.rename = function (id, opts) {
     var rec = decks.get(id); if (!rec) return { ok: false, error: 'Deck tidak ditemukan.' };
     var title = clean(opts && opts.title, LIMITS.title);
@@ -372,7 +518,7 @@
     marks.forEach(function (m) { st.setStar(m.cid, m.c, m.sh, false); });
     return st.deleteCards(Array.from(keys)).then(function () {
       decks.delete(id); D().dropUserDeck(id);
-      st.set('active', (st.get('active') || []).filter(function (x) { return x !== id; }));
+      st.set('active', (st.get('active') || []).filter(function (x) { return x !== id && x.indexOf(id + '_p') !== 0; }));      // bagian (part) deck ini ikut keluar dari sesi harian
       return Promise.all([st.delKv(KEY + id), st.delKv(XKEY + id), st.delKv(FKEY + id)]);
     }).then(function () {
       changed({ type: 'remove', id: id });
@@ -519,6 +665,7 @@
     if (src.imgF) c.imgF = src.imgF;
     if (src.imgB) c.imgB = src.imgB;
     if (src.info) c.info = plain(src.info);
+    if (src._p) setPartNo(c, src._p);                      // salinan tetap di bagian yang sama
     return c;
   }
   var recordsOf = function (st, cid) { return ['f', 'r'].map(function (d) { return st.getCard(cid + ':' + d); }).filter(Boolean); };
@@ -633,7 +780,7 @@
     });
     var gone = new Set(picks.map(function (p) { return p.c._id; }));
     setCards(src, src.cards.filter(function (c) { return !gone.has(c._id); }));
-    picks.forEach(function (p) { dst.cards.push(p.c); });
+    picks.forEach(function (p) { p.pp = p.c._p || 0; setPartNo(p.c, 0); dst.cards.push(p.c); });      // nomor bagian hanya berlaku di deck asal; di tujuan kartu masuk ke bagian terakhir (bila deck itu dibagi)
     commit(dst); commit(src);          // tujuan lebih dulu: bila aplikasi mati di tengah, kartu ada di dua deck (aman) dan bukan hilang
     var used = false;
     return {
@@ -645,7 +792,7 @@
         used = true;
         var ids = new Set(back.map(function (p) { return p.c._id; }));
         setCards(dst, dst.cards.filter(function (c) { return !ids.has(c._id); }));
-        back.forEach(function (p) { src.cards.splice(Math.min(p.idx, src.cards.length), 0, p.c); });
+        back.forEach(function (p) { src.cards.splice(Math.min(p.idx, src.cards.length), 0, p.c); setPartNo(p.c, p.pp || 0); });
         was.forEach(function (o) {
           var r = st.getCard(o.k); if (!r || !ids.has(r.id)) return;
           st.putCard(Object.assign({}, r, { dk: o.dk, sh: o.sh }));

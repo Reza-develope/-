@@ -132,6 +132,21 @@
 .study .grade { min-height: calc(74 * var(--u)); gap: calc(3 * var(--u)); padding: calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(16 * var(--u)); border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); }
 .study .grade .g-ivl { font-size: 0.8rem; font-weight: 500; opacity: 1; }
 .study .grade .g-label { font-size: 1.14rem; font-weight: 700; }
+
+/* ---------- rekomendasi pengulangan (opsional: hanya muncul bila dinyalakan di Pengaturan; js/core/recommend.js) ----------
+   Satu tombol nilai diberi cincin + lencana "Disarankan"; alasan saran satu baris di atasnya (tinggi baris tetap, teks panjang dipotong …). */
+.foot-hint.rec { min-width: 0; }
+.foot-hint.rec > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot-hint.rec .ico { flex: none; color: var(--st-accent); }
+.foot-hint.rec.none { color: var(--st-sub); font-weight: 400; }
+.foot-hint.rec.none .ico { color: inherit; }
+.grade-again.is-rec { --gc: var(--g-again); }
+.grade-hard.is-rec { --gc: var(--g-hard); }
+.grade-good.is-rec { --gc: var(--g-good); }
+.grade-easy.is-rec { --gc: var(--g-easy); }
+.study .grade.is-rec { border-color: var(--gc); box-shadow: 0 0 0 calc(2.5 * var(--u)) color-mix(in srgb, var(--gc) 34%, transparent), 0 calc(8 * var(--u)) calc(16 * var(--u)) calc(-9 * var(--u)) color-mix(in srgb, var(--gc) 65%, transparent); }
+.study .grade .g-rec { position: absolute; left: 50%; top: 0; transform: translate(-50%, -58%); padding: calc(2 * var(--u)) calc(6 * var(--u)); border-radius: var(--r-pill); background: var(--gc); color: var(--st-card); font-size: 0.62rem; font-weight: 700; line-height: 1.25; letter-spacing: 0.01em; white-space: nowrap; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .study .grade.is-rec { transition: box-shadow 0.2s var(--ease), transform 0.08s; } }
 .study .tools { max-width: calc(580 * var(--u)); margin: calc(14 * var(--u)) auto 0; padding: calc(6 * var(--u)) calc(4 * var(--u)); background: var(--st-card); border: 1px solid var(--st-line); border-radius: calc(24 * var(--u)); box-shadow: var(--st-shadow-sm); }
 .study .tool { position: relative; min-height: calc(58 * var(--u)); gap: calc(3 * var(--u)); padding: calc(6 * var(--u)) 0; border-radius: calc(18 * var(--u)); color: var(--st-ink); font-size: 0.76rem; font-weight: 500; white-space: nowrap; }
 .study .tool .ico { width: calc(24 * var(--u)); height: calc(24 * var(--u)); stroke-width: 1.8; }

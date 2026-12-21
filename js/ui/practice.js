@@ -22,26 +22,26 @@
   function quizRow(item) {
     var lock = D.quizLockOf(item.id), best = bestOf(item.id);
     return h('button.row.quiz-row', { type: 'button', onclick: function () { openQuiz(item); } },
-      h('div.row-main', h('div.row-title', item.title), h('div.row-sub.meta', h('span.jp', item.sub), h('span', item.count ? item.count + ' soal' : 'Segera hadir'))),
+      h('div.row-main', h('div.row-title', item.title), h('div.row-sub.meta', h('span.jp', item.sub), h('span', item.count ? item.count + ' soal' : __t('Segera hadir')))),
       h('div.row-end', best ? h('span.best' + (best.score >= PASS ? '.pass' : ''), { title: 'Skor terbaik' }, best.score + '/' + MAX) : null, lock ? UI.tier(lock.tier) : null, UI.iconEl('chev', 'sm')));
   }
   function fillQuizList() {
-    var list = U.clear(refs.list), term = U.norm(q).trim().split(/\s+/).filter(Boolean);
-    var hits = D.quizList.filter(function (it) { var hay = U.norm(it.title + ' ' + it.sub); return term.every(function (t) { return hay.indexOf(t) >= 0; }); });
+    var list = U.clear(refs.list), m = U.matcher(q);
+    var hits = m ? D.quizList.filter(function (it) { return m(U.norm(it.title + ' ' + it.sub)); }) : D.quizList.slice();
     if (!hits.length) { list.appendChild(h('div.empty', h('h3', 'Deck ga ketemu nih 😅'), h('p', 'Coba kata kunci lain.'))); return; }
     list.appendChild(h('div.rows', hits.map(quizRow)));
   }
 
   function render(el) {
     U.clear(el); refs = {};
-    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', 'Latihan'), h('p.screen-sub', 'Soal pilihan ganda, latihan bunpou, dan buku penjelasan bunpou.'))));
-    var seg = h('div.seg.seg-3', { role: 'tablist', 'aria-label': 'Jenis latihan' },
-      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'mc' ? 'true' : 'false', onclick: function () { tab = 'mc'; render(el); } }, 'Pilihan ganda'),
-      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'bp' ? 'true' : 'false', onclick: function () { tab = 'bp'; render(el); } }, 'Bunpou'),
-      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'bk' ? 'true' : 'false', onclick: function () { tab = 'bk'; render(el); } }, 'Buku Bunpou'));
+    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', window.FC.i18n.t('Latihan')), h('p.screen-sub', window.FC.i18n.t('Soal pilihan ganda, latihan bunpou, dan buku penjelasan bunpou.')))));
+    var seg = h('div.seg.seg-3', { role: 'tablist', 'aria-label': __t('Jenis latihan') },
+      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'mc' ? 'true' : 'false', onclick: function () { tab = 'mc'; render(el); } }, __t('Pilihan ganda')),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'bp' ? 'true' : 'false', onclick: function () { tab = 'bp'; render(el); } }, __t('Bunpou')),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': tab === 'bk' ? 'true' : 'false', onclick: function () { tab = 'bk'; render(el); } }, __t('Buku Bunpou')));
     el.appendChild(seg);
     if (tab === 'mc') {
-      refs.input = h('input.input', { type: 'search', placeholder: 'Cari kuis', 'aria-label': 'Cari kuis', autocomplete: 'off', value: q });
+      refs.input = h('input.input', { type: 'search', placeholder: __t('Cari kuis'), 'aria-label': __t('Cari kuis'), autocomplete: 'off', value: q });
       refs.input.addEventListener('input', U.debounce(function () { q = refs.input.value; fillQuizList(); }, 120));
       refs.list = h('div.quiz-list');
       el.appendChild(h('p.screen-sub.how', 'Baca pertanyaannya, lalu pilih jawaban yang benar. Nilai penuh 250, lulus di 200.'));
@@ -68,13 +68,14 @@
     return root.matchMedia && root.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   /** dipakai Buku Bunpou (js/ui/buku.js): tombol "Latihan bab ini" membuka halaman latihan level yang sama */
-  FC.practice = { openBunpou: function (id) { var b = BUNPOU.filter(function (x) { return x.id === id; })[0]; if (b) openBunpou(b); } };
-  function openBunpou(b) {
+  FC.practice = { openBunpou: function (id, lesson) { var b = BUNPOU.filter(function (x) { return x.id === id; })[0]; if (b) openBunpou(b, lesson); } };
+  /** lesson (opsional): nomor bab yang langsung dibuka di halaman latihan */
+  function openBunpou(b, lesson) {
     UI.layer('full', function (L) {
-      var url = new URL(b.file, document.baseURI).href + (b.file.indexOf('?') < 0 ? '?' : '&') + 'theme=' + themeNow() + '&size=' + (FC.store.get('uiSize') || 'l');
+      var url = new URL(b.file, document.baseURI).href + (b.file.indexOf('?') < 0 ? '?' : '&') + 'theme=' + themeNow() + '&size=' + (FC.store.get('uiSize') || 'l') + (lesson ? '&lesson=' + (+lesson) : '');
       var frame = h('iframe.bp-frame', { title: 'Latihan Bunpou ' + b.title, src: url });
       L.el.classList.add('bunpou');
-      L.el.appendChild(UI.fullBar({ title: 'Latihan Bunpou', sub: b.title, onBack: function () { L.close(); }, backLabel: 'Tutup latihan' }));
+      L.el.appendChild(UI.fullBar({ title: __t('Latihan Bunpou'), sub: b.title, onBack: function () { L.close(); }, backLabel: __t('Tutup latihan') }));
       L.el.appendChild(frame);
       var off = FC.store.onChange(function (keys) { if (!L.el.isConnected) return off(); if (keys.indexOf('uiSize') >= 0) { try { frame.contentWindow.postMessage({ type: 'fc-size', size: FC.store.get('uiSize') }, '*'); } catch (e) {} } if (keys.indexOf('theme') >= 0) { try { frame.contentWindow.postMessage({ type: 'fc-theme', theme: themeNow() }, '*'); } catch (e) {} } });
     });
@@ -84,7 +85,7 @@
   function openQuiz(item) {
     var lock = D.quizLockOf(item.id);
     var go = function () {
-      if (!item.count) { UI.alert('Segera hadir', 'early acces, bentar saya coba sempurnain'); return; }
+      if (!item.count) { UI.alert(__t('Segera hadir'), 'early acces, bentar saya coba sempurnain'); return; }
       play(item);
     };
     if (lock && !D.isUnlocked('quiz:' + item.id)) UI.askPassword(item.title + ' ' + item.sub, 'quiz', lock, 'quiz:' + item.id).then(function (ok) { if (ok) go(); });
@@ -93,11 +94,11 @@
 
   function play(item) {
     var st = { arr: [], i: 0, ok: 0, bad: 0, log: [], timer: 0, answered: false }, V = {};
-    var pill = h('div.qpill', { 'aria-label': 'Skor' }, h('span.dot.dot-ok', { title: 'Benar' }), h('b.num', '0'), h('span.sep', '/'), h('span.dot.dot-bad', { title: 'Salah' }), h('b.num', '0'));
+    var pill = h('div.qpill', { 'aria-label': __t('Skor') }, h('span.dot.dot-ok', { title: __t('Benar') }), h('b.num', '0'), h('span.sep', '/'), h('span.dot.dot-bad', { title: 'Salah' }), h('b.num', '0'));
     UI.layer('full', function (L) {
       V.inner = h('div.full-inner.quiz-inner'); V.body = h('div.full-body.quiz-body', V.inner); V.prog = h('div.bar.study-prog', h('i'));
       L.el.classList.add('quiz');
-      L.el.appendChild(UI.fullBar({ title: item.title, sub: item.sub, onBack: function () { L.close(); }, backLabel: 'Kembali ke menu', actions: [pill] }));
+      L.el.appendChild(UI.fullBar({ title: item.title, sub: item.sub, onBack: function () { L.close(); }, backLabel: __t('Kembali ke menu'), actions: [pill] }));
       L.el.appendChild(V.prog); L.el.appendChild(V.body);
       V.layer = L;
     }, function () { clearTimeout(st.timer); st.dead = true; document.removeEventListener('keydown', onKey, true); if (FC.app.current() === 'practice' && tab === 'mc') fillQuizList(); });
@@ -107,11 +108,11 @@
       U.clear(V.inner); V.inner.appendChild(h('div.study-msg', h('div.spinner', { 'aria-hidden': 'true' }), h('p', 'Memuat soal…')));
       D.loadQuiz(item.id).then(function (arr) {
         if (st.dead) return;
-        if (!arr || !arr.length) { V.layer.close(); UI.alert('Segera hadir', 'early acces, bentar saya coba sempurnain'); return; }
+        if (!arr || !arr.length) { V.layer.close(); UI.alert(__t('Segera hadir'), 'early acces, bentar saya coba sempurnain'); return; }
         start(arr);
       }, function (e) {
         if (st.dead) return; U.clear(V.inner);
-        V.inner.appendChild(h('div.study-msg', h('h2', 'Soal gagal dimuat'), h('p', (e && e.message) || 'Periksa koneksi lalu coba lagi.'), h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: load }, 'Coba lagi'))));
+        V.inner.appendChild(h('div.study-msg', h('h2', 'Soal gagal dimuat'), h('p', (e && e.message) || 'Periksa koneksi lalu coba lagi.'), h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: load }, __t('Coba lagi')))));
       });
     }
     function start(arr) { st.arr = arr.slice(); st.i = 0; st.ok = 0; st.bad = 0; st.log = []; score(); question(); }
@@ -129,7 +130,7 @@
       });
       V.inner.appendChild(h('div.quiz-counter', 'Soal ' + (st.i + 1) + ' dari ' + st.arr.length));
       V.inner.appendChild(h('div.quiz-q.jp', it.question));
-      V.inner.appendChild(h('p.quiz-prompt', 'Pilih jawaban yang benar'));
+      V.inner.appendChild(h('p.quiz-prompt', __t('Pilih jawaban yang benar')));
       V.inner.appendChild(h('div.opts', V.btns));
     }
 
@@ -148,9 +149,9 @@
 
     function result() {
       var total = st.ok + st.bad, finalScore = total ? Math.round(st.ok / total * MAX) : 0, pass = finalScore >= PASS;
-      var title = 'Kuis Selesai!', fb = 'Belum lulus, yuk diulang biar makin nempel!';
+      var title = __t('Kuis Selesai!'), fb = 'Belum lulus, yuk diulang biar makin nempel!';
       if (finalScore === MAX) { title = 'Perfect Score!'; fb = 'Sempurna banget, gokil! 🔥🔥'; }
-      else if (pass) { title = 'Lulus!'; fb = 'Mantap, kamu lulus deck ini!'; }
+      else if (pass) { title = __t('Lulus!'); fb = 'Mantap, kamu lulus deck ini!'; }
       else if (finalScore >= PASS - 30) { title = 'Hampir Lulus'; fb = 'Dikit lagi lulus, ulangi yuk!'; }
       var best = FC.store.getKv('quizBest') || {};
       var prev = best[item.id], isBest = !prev || finalScore > prev.score;
@@ -173,7 +174,7 @@
             l.explanation ? h('div.review-note', '💡 ' + l.explanation) : null);
         })));
       } else if (total) V.inner.appendChild(h('div.review-empty', '🎉 Semua jawaban kamu benar, mantap!'));
-      V.inner.appendChild(h('div.sheet-actions.result-actions', h('button.btn.btn-primary.btn-block', { type: 'button', onclick: function () { start(st.arr); } }, 'Ulangi'), h('button.btn.btn-block', { type: 'button', onclick: function () { V.layer.close(); } }, 'Kembali ke menu')));
+      V.inner.appendChild(h('div.sheet-actions.result-actions', h('button.btn.btn-primary.btn-block', { type: 'button', onclick: function () { start(st.arr); } }, __t('Ulangi')), h('button.btn.btn-block', { type: 'button', onclick: function () { V.layer.close(); } }, __t('Kembali ke menu'))));
     }
 
     function onKey(e) {

@@ -216,7 +216,7 @@
     if (kMemo && kMemo.sig === sig) return kMemo.items;
     var seen = new Map(), items = [];
     D.decks.forEach(function (d) {
-      if (!d.shard || d.soon || !D.shards[d.shard] || isLocked(D, d.id)) return;
+      if (!d.shard || d.uPart || d.soon || !D.shards[d.shard] || isLocked(D, d.id)) return;      // part deck buatan sendiri tidak dihitung lagi: kartunya sudah ada di deck induknya
       var cards; try { cards = D.resolveSync(d.id); } catch (e) { return; }
       var g = D.groupById.get(d.group), par = d.parent ? D.byId.get(d.parent) : null;
       var place = [g && g.title, par && par.title, d.title].filter(Boolean).join(' · ');
@@ -241,6 +241,7 @@
       if (g === t) { s = 100; return; }
       for (var at = g.indexOf(t); at >= 0; at = g.indexOf(t, at + 1)) {
         var pre = LATIN.test(g.charAt(at - 1) || ' '), post = LATIN.test(g.charAt(at + t.length) || ' ');
+        if (pre && t.length < 4 && LATIN.test(t.charAt(0))) continue;      // kata pendek tidak boleh nyangkut di tengah kata ("ni" ≠ "ini")
         var v = at === 0 ? (post ? 75 : 90) : pre ? 30 : post ? 55 : 70;
         if (v > s) s = v;
       }

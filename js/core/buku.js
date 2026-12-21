@@ -112,13 +112,14 @@
   }
   /** Cari pola di semua bab yang sudah dimuat. Semua kata kunci harus cocok. → [{ bab, pola, i }] */
   B.search = function (babs, query) {
+    var M = root.FC && root.FC.util && root.FC.util.matcher, m = M ? M(query) : null;
     var terms = norm(query).trim().split(/\s+/).filter(Boolean);
-    if (!terms.length) return [];
+    if (!terms.length || (M && !m)) return [];
     var out = [];
     babs.forEach(function (bab) {
       bab.pola.forEach(function (p, i) {
         var h = hay(bab, p);
-        if (terms.every(function (t) { return h.indexOf(t) >= 0; })) out.push({ bab: bab, pola: p, i: i });
+        if (m ? m(h) : terms.every(function (t) { return h.indexOf(t) >= 0; })) out.push({ bab: bab, pola: p, i: i });
       });
     });
     return out;

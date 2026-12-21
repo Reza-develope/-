@@ -12,6 +12,9 @@ dan dipasang di layar utama HP sebagai aplikasi (PWA, bisa offline).
 - **Sesi harian ala Anki.** Kartu langkah-belajar → kartu jatuh tempo (yang paling hampir lupa dulu) → kartu baru,
   dengan batas harian global (baru 20, ulasan 200) dan tombol "Belajar lebih" kalau mau lanjut. Ada Batal (undo),
   Tunda sampai besok, Bintang, dan kartu susah (leech) otomatis diberi ⭐.
+- **Rekomendasi pengulangan (opsional, mati bawaan).** Saat jawaban dibuka, satu tombol nilai diberi tanda *Disarankan* beserta alasannya.
+  Saran naik satu tangga tiap kartu muncul (Lagi → Sulit → Mudah) dan membaca kekuatan ingatan kartu; kalau ingatan masih minim, saran terus mengulang.
+  Nyalakan di Pengaturan → Rekomendasi pengulangan. Lihat [Rekomendasi pengulangan](#rekomendasi-pengulangan-saran-tombol-nilai-v44).
 - **Latihan bebas (cram).** Mengulang deck tanpa mengubah jadwal.
 - **Deck dimuat per bagian.** Isi kartu dipecah jadi 62 berkas kecil yang baru diunduh saat dibutuhkan,
   bukan satu berkas 1,4 MB yang dimuat di awal.
@@ -20,7 +23,9 @@ dan dipasang di layar utama HP sebagai aplikasi (PWA, bisa offline).
   bawaan: jadwal FSRS-7, sesi harian, bintang, statistik, offline, dan cadangan. Lihat [Deck Saya](#deck-saya-siswa-bikin-deck-sendiri).
 - **Pilihan ganda & Bunpou.** Kuis pilihan ganda dengan skor terbaik tersimpan, plus latihan tata bahasa A1/A2/A2.2.
 - **Buku Bunpou.** Penjelasan tata bahasa Irodori yang gampang, per pola: intinya, rumus, penjelasan, contoh bersuara, dan jebakan yang
-  sering terjadi. Sekarang berisi A2 (初級1) Bab 13–18 dan A2.2 (初級2) Bab 1–18. Lihat [Buku Bunpou](#buku-bunpou-penjelasan-gampang-per-pola).
+  sering terjadi. Sekarang berisi A1 (入門) Bab 3–18, A2 (初級1) Bab 1–6 dan 13–18, serta A2.2 (初級2) Bab 1–18. Lihat [Buku Bunpou](#buku-bunpou-penjelasan-gampang-per-pola).
+- **Part di dalam satu deck (v52).** Deck buatan sendiri kini bisa dibagi jadi *Part 1, Part 2, …* **di dalam deck itu**, persis seperti Bab deck bawaan: buka deck → daftar **Bagian** → pilih part → Belajar. Tidak ada lagi deck baru bernama “Part 1, 2, 3”. Bisa dibuat saat impor teks maupun untuk deck yang sudah ada (baris **Bagi jadi part** / **Atur part** di lembar deck). Jadwal belajar tidak tersentuh. Lihat [Part di dalam satu deck](#part-di-dalam-satu-deck-deck-saya).
+- **Pencarian lebih rapi (v50).** Di tab Deck, Buku Bunpou, dan Latihan: “bab 7” tidak lagi menyeret Bab 17 atau Part 7 bab lain, satu huruf tidak menampilkan semua deck, dan kata pendek (mis. “ni”) tidak nyangkut di tengah kata (“ini”). Eksperimen *Merangkai kalimat* di tab Latihan sudah dihapus.
 - **Statistik.** Heatmap 20 minggu, perkiraan ulasan ke depan, sebaran status kartu, retensi 30 hari vs target, sebaran jawaban.
   Setiap grafik punya versi tabel.
 - **Furigana, arah kartu (JP→ID / ID→JP), mode gelap, suara, getar** — semuanya di Pengaturan.
@@ -99,6 +104,40 @@ Di editor deck, kolom cari dan tombol **Filter** ada satu baris di atas daftar k
 - Kode: `js/core/cardsearch.js` (logika, tanpa DOM) dan bagian "Cari & Filter" di `js/ui/mydecks.js`.
 - Tes: `node tools/test-cardsearch.js` (125 pemeriksaan: tiap kriteria, kombinasi, kartu lama, hanya-baca, kecepatan 3000 kartu) dan `python3 tools/qa-cardsearch.py` (Chromium sungguhan, HP 390/360px, mode gelap, 3000 kartu).
 
+## Rekomendasi pengulangan: saran tombol nilai (v44)
+
+Pengaturan → **Rekomendasi pengulangan** → *Aktifkan rekomendasi* (**mati bawaan**, pengaturan `recommend`). Saat jawaban dibuka di sesi belajar, satu dari empat tombol
+(Lagi / Sulit / Bagus / Mudah) diberi cincin dan lencana **Disarankan**, dan satu baris di atas tombol menjelaskan alasannya, mis. "Terakhir Lagi, naik ke Sulit".
+Ini **hanya saran**: tombol mana pun tetap bisa ditekan, dan jadwal FSRS dihitung dari tombol yang ditekan, bukan dari saran. Spasi/Enter tetap = Bagus.
+
+**Cara menentukan saran** (`js/core/recommend.js`, fungsi murni `suggest`; dihitung per kartu dan per arah kartu):
+
+1. **Tangga.** Dari jawaban terakhir kartu itu naik satu tangga: Lagi → Sulit → Bagus → Mudah. Selama kartu masih tahap *Belajar* (hitungan menit), dari Sulit boleh
+   langsung naik ke Mudah, jadi alur kartu baru bisa **Lagi → Sulit → Mudah**. Kartu yang sudah masuk jadwal harian (*Review*) atau baru lupa (*Belajar ulang*) naik lewat Bagus dulu.
+2. **Kekuatan ingatan menahan tangga** (batas atas saran). Dibaca dari riwayat jawaban dan angka FSRS kartu (peluang ingat sekarang, stabilitas, kesulitan, jumlah lupa):
+
+| Kondisi kartu | Saran paling tinggi |
+|---|---|
+| **Minim banget**: Lagi 3x berturut-turut, ≥ 4 Lagi dalam 5 jawaban terakhir, atau 3 lupa (Lagi pada kartu Review) dalam 5 jawaban terakhir | terus **Lagi** (**Sulit** bila jawaban terakhir sudah Sulit) |
+| **Lemah**: Lagi 2x berturut-turut, 3 Lagi dalam 5 jawaban, 2 lupa dalam 5 jawaban, pernah lupa ≥ 4x dan baru Sulit, peluang ingat < target − 30 poin, atau 5x diulang di Review tapi stabilitas tetap < 1,5 hari | **Sulit** |
+| **Berkembang**: baru lupa (3 jawaban terakhir) atau sedang Belajar ulang, lupa ≥ 2x dan salah satunya masih baru, peluang ingat < target − 12 poin, kesulitan FSRS ≥ 8,5, Sulit 2x berturut-turut, 2 Lagi dalam 5 jawaban, baru satu pertemuan, atau Mudah akan menjadwalkan kartu > 6 bulan | **Bagus** |
+| **Kuat**: selain di atas. Pada kartu Review juga harus dua jawaban baik (Bagus/Mudah) berturut-turut, stabilitas ≥ 3 hari, dan tepat waktu (peluang ingat ≥ target − 5 poin) | **Mudah** |
+
+Lagi, Sulit, Bagus, Mudah di sini mengikuti tombolnya; "target" = Target retensi di Pengaturan. Alasan yang tampil mengikuti batas yang sedang menahan (paling serius dulu).
+
+**Aman dan hanya membaca.** `recommend.js` tidak menulis apa pun: tidak mengubah kartu, jadwal, riwayat, bintang, atau deck, dan tidak menyimpan data baru, jadi tidak ada yang perlu dicadangkan selain
+pengaturannya (`recommend` ikut cadangan, disaring menurut tipe boolean; cadangan lama tanpa kunci ini tetap sah dan hasilnya mati). Saat fitur mati, layar belajar sama persis seperti sebelumnya dan
+riwayat tidak dimuat lebih awal. Galat di fitur ini dibungkus `try/catch` di `js/ui/study.js`, jadi tidak pernah menghentikan sesi belajar. Mudah tidak pernah disarankan dari satu pertemuan saja, dan tidak disarankan
+bila Mudah akan melambungkan jadwal lebih dari 6 bulan (interval Mudah dibaca dari penjadwal yang sama dengan angka di tombol).
+
+**Berkas yang berubah:** `js/core/recommend.js` (baru; didaftarkan di `index.html` dan `sw.js`), `js/core/store.js` (pengaturan `recommend`, bawaan `false`, dan `logIfLoaded()` yang hanya membaca riwayat yang sudah di memori),
+`js/ui/study.js` (tanda tombol + baris alasan), `js/ui/settings.js` (grup baru + penjelasan di Tentang), `js/core/i18n.js` (terjemahan EN/JA), `js/ui/kit.js` (ikon `sparkle`), `css/study.css`.
+`scheduler.js`, `fsrs.js`, dan `session.js` **tidak diubah**.
+
+Tes: `node tools/test-recommend.js` (logika: skenario, sapuan semua urutan jawaban, simulasi dengan FSRS asli, penyimpanan hanya-baca, cadangan, terjemahan, pemeriksaan statik) dan
+`node tools/test-recommend-ui.js` (menjalankan `study.js` dan `settings.js` asli di DOM tiruan: alur Lagi → Sulit → Mudah di layar belajar, Batal, bahasa, galat, toggle Pengaturan).
+Tampilan piksel (cincin, lencana, pemotongan teks "…" di layar 320–360 px, mode gelap) belum bisa diuji tanpa browser: periksa sekali di HP setelah APK dibangun ulang.
+
 ## Struktur folder
 
 ```
@@ -106,7 +145,7 @@ index.html              cangkang aplikasi (pemuatan skrip, versi BUILD)
 manifest.webmanifest    metadata PWA (nama, ikon, pintasan)
 sw.js                   service worker (offline)
 assets/                 ikon bulan merah (SVG + PNG)
-bunpou/                 tiga halaman latihan tata bahasa (A1, A2, A2.2)
+bunpou/                 tiga halaman latihan tata bahasa (A1, A2, A2.2; bisa dibuka langsung ke satu bab lewat ?lesson=N)
 css/                    tokens.css (warna, huruf, mode gelap) · base.css (komponen) · screens.css (layar) · study.css (layar belajar bergaya sakura) · createdeck.css (penyempurnaan visual Create Deck)
 data/
   manifest.js           daftar grup, deck, dan kuis (tanpa isi kartu)
@@ -115,7 +154,7 @@ data/
   quiz/*.js             isi soal pilihan ganda, satu berkas per kuis
   buku/index.js         daftar level dan bab Buku Bunpou
   buku/<level>_<nn>.js  isi Buku Bunpou, satu berkas per bab (dimuat saat bab dibuka), mis. a22_01.js
-js/core/                mesin: util, deckpack (paket deck .akdeck), backup (paket cadangan .zip), cardsearch (cari & filter kartu), richtext (format teks kartu), fsrs, scheduler, store (IndexedDB), data, session, furigana, tts, userdecks (deck buatan pengguna), buku (pemuat Buku Bunpou)
+js/core/                mesin: util, recommend (rekomendasi pengulangan: saran tombol nilai, hanya membaca), deckpack (paket deck .akdeck), backup (paket cadangan .zip), cardsearch (cari & filter kartu), richtext (format teks kartu), fsrs, scheduler, store (IndexedDB), data, session, furigana, tts, userdecks (deck buatan pengguna), buku (pemuat Buku Bunpou)
 js/ui/                  tampilan: app (rute, tema), kit (komponen), richedit (penyunting teks berformat), cardface (isi sisi kartu), cardpreview (pratinjau kartu di formulir), home, decks, cardmanage (kelola kartu: seret-urut, pilih banyak, Urungkan), mydecks (editor Deck Saya), deckio (impor/ekspor paket deck), study, practice, buku (Buku Bunpou), stats, settings
 tools/                  skrip pembangun dan tes (tidak ikut dimuat browser)
 ```
@@ -164,6 +203,9 @@ Deck buatan sendiri memakai mesin yang sama dengan deck bawaan (jadwal FSRS-7, s
    - **Tempel banyak**: tempel daftar dari catatan, WhatsApp, Excel, atau Google Sheets. Pratinjau menunjukkan kartu yang akan masuk
      dan baris yang tidak terbaca beserta alasannya.
    - **Impor deck dari teks** (di tab Deck): sama, tetapi langsung membuat deck baru. Bisa juga memilih berkas `.txt` atau `.csv`.
+     Isi **Bagi jadi part** (mis. 10) untuk membagi kartu yang banyak, misalnya 300 kotoba, jadi *Part 1* sampai *Part 10* **di dalam satu deck**
+     (dibagi rata dengan urutan tetap, seperti Bab pada deck bawaan). Angka bisa dinaikkan atau diturunkan dengan − dan +; 1 berarti deck biasa tanpa part. Kalau tempel banyak dilakukan di deck yang masih kosong (misalnya baru dibuat lewat *Buat deck*), kartunya dibagi jadi part di deck itu.
+   - **Deck yang sudah berisi**: buka deck → baris **Bagi jadi part** (setelah dibagi: **Atur part**) → pilih jumlahnya. Bisa dibagi ulang kapan saja, atau disatukan lagi (1 part); ada tombol **Urungkan**.
 3. Deck baru otomatis ikut sesi harian di Beranda (bisa dimatikan di editor). Kartu bisa diubah lagi kapan saja,
    termasuk dari menu ⋯ di tengah sesi belajar.
 4. **Bagikan deck** menghasilkan teks untuk dikirim lewat WhatsApp; penerima cukup memakai *Impor deck dari teks*.
@@ -213,6 +255,20 @@ arti 300, contoh kalimat dan artinya masing-masing 300; satu tempelan maksimal 6
 - Deck hanya ada di browser pemakainya. Kalau sebuah deck bagus ingin dijadikan deck resmi untuk semua siswa,
   minta pembuatnya memakai **Bagikan deck**, lalu masukkan teksnya sebagai deck bawaan (bagian di atas).
 
+## Part di dalam satu deck (Deck Saya)
+
+Deck buatan sendiri yang kartunya banyak (misalnya *N4* dengan 279 kotoba) bisa dibagi jadi **Part 1, Part 2, …** tanpa membuat deck baru. Di lembar deck muncul daftar **Bagian**, sama seperti Bab pada deck bawaan; tiap part punya angka Baru / Jatuh tempo / Dikuasai sendiri, tombol **Belajar** dan **Latihan bebas** sendiri, serta *Ikut sesi harian* sendiri. Di daftar **Deck Saya** deck itu tetap satu baris (“279 kartu · 3 bagian”).
+
+- **Membagi**: lembar deck → **Bagi jadi part** → atur jumlahnya dengan − / + (ringkasan ukuran tiap part tampil langsung) → **Bagi jadi N part**. Kartu dibagi rata menurut urutannya (sisa masuk ke part paling depan; maksimal 20 part). Untuk deck yang sudah dibagi, barisnya bernama **Atur part**: bagi ulang jadi jumlah lain, atau 1 untuk menyatukan lagi. Semuanya punya **Urungkan**. Saat membuat deck dari **Tempel banyak / Impor dari teks**, isian **Bagi jadi part** menghasilkan satu deck berisi part, bukan banyak deck.
+- **Kartu baru** (satu per satu, tempel, impor, duplikat dari sumber lain) masuk ke **part terakhir**; **Duplikat** tetap di part yang sama dengan sumbernya. Untuk memindahkan kartu antar part: editor deck → **Pilih** → pilih kartu → **Pindah** → *Part n (bagian di deck ini)*. Kartu yang dipindah ke **deck lain** melepas nomor part-nya dan masuk ke part terakhir deck tujuan (bila deck itu dibagi). Part yang semua kartunya dipindah/dihapus hilang dari daftar, dan sisanya dinamai ulang Part 1…n; deck dengan satu part saja dianggap tidak dibagi.
+- **Jadwal belajar tidak tersentuh.** Membagi, membagi ulang, dan menyatukan hanya mengubah *nomor bagian* tiap kartu; ID kartu, catatan FSRS, bintang, dan gambar tidak berubah. Statistik part dihitung dari kartu-kartunya, jadi jumlah ketiga part selalu sama dengan statistik deck induknya.
+
+**Di balik layar**
+
+- Deck tetap **satu** entri `ud:<id>` dengan satu daftar `cards`. Yang bertambah hanya kolom opsional `p` (nomor bagian, bilangan bulat 1–99) pada kartu; kartu tanpa `p` di deck yang punya nomor ikut part terakhir, dan nilai `p` yang tidak wajar diabaikan saat memuat. Versi aplikasi lama mengabaikan `p`, jadi deck tetap terbuka sebagai satu deck biasa. Ikut cadangan JSON apa adanya. Teks **Bagikan deck** dan paket `.akdeck` belum membawa pembagian part (penerima mendapat satu deck biasa).
+- Di memori, `FC.data.setUserDeck(meta, cards, parts)` memasang tiap part sebagai deck anak maya dengan id `<id deck>_p<nomor>` (`uPart: true`, `parent: <id deck>`), sehingga lembar deck, sesi belajar, latihan bebas, reset progres, dan sesi harian memakai jalur yang sama dengan anak deck bawaan. Anak maya tidak pernah disimpan sendiri, tidak muncul di daftar Deck Saya, dan tidak dihitung dua kali di pencarian kartu atau di statistik deck induk. Catatan belajar tetap memakai id deck induk sebagai `dk`/`sh`; `FC.data.partIdOf(idKartu)` dan `FC.session.leafStats()` menghitung statistik per part dari anggota kartunya.
+- Kode: `js/core/userdecks.js` (bagian "bagian (part) di dalam satu deck": `partPlan`, `createParts`, `splitDeck`, `partsInfo`, `moveToPart`), `js/core/data.js`, `js/ui/decks.js` (daftar Bagian dibuat oleh kode yang sama dengan deck bawaan), `js/ui/mydecks.js` (`MD.openParts`, baris di lembar deck, dialog tempel banyak, Pindah di editor).
+
 ## Impor & ekspor deck lanjutan (paket .akdeck)
 
 Untuk membagikan **satu deck lengkap** ke orang lain tanpa kehilangan isi. Tanpa server, tanpa internet: cukup kirim berkasnya (WhatsApp, Drive, kabel, dll.).
@@ -260,13 +316,13 @@ Tes: `node tools/test-deckpack.js` (123 pemeriksaan, tanpa paket tambahan) dan `
 
 Di editor deck, di atas daftar kartu ada dua tombol kecil: **Pilih** dan **Urutkan** (atau tekan lama sebuah kartu untuk langsung memilih). Panel lain disembunyikan saat mode aktif, dan tombol Kembali Android keluar dari mode dulu.
 
-- **Pilih**: ketuk kartu (atau *Pilih semua*; yang dipilih ditampilkan di bilah atas, "N kartu dipilih"). Bilah bawah: **Duplikat**, **Pindah** (ke deck pengguna lain), **Hapus**.
+- **Pilih**: ketuk kartu (atau *Pilih semua*; yang dipilih ditampilkan di bilah atas, "N kartu dipilih"). Bilah bawah: **Duplikat**, **Pindah** (ke deck pengguna lain, atau ke part lain di deck yang sama bila deck itu dibagi jadi part), **Hapus**.
 - **Duplikat**: salinan di belakang sumbernya, ID baru, isi lengkap (teks, contoh, format, informasi tambahan, gambar). Jadwal FSRS dan bintang **tidak** disalin; salinan bebas dari sumber (gambar dibagi lewat id media yang tak pernah diubah di tempat).
 - **Hapus**: selalu minta konfirmasi (menyebut jumlah dan berapa yang punya jadwal belajar, termasuk yang tersembunyi oleh pencarian). Sesudahnya baris **Urungkan** menetap di bawah (tidak hilang sendiri) dan memulihkan posisi, jadwal, dan bintang. Gambar tidak pernah dihapus langsung; `FC.media.gc` hanya membuang gambar yang tak dipakai kartu mana pun, jadi gambar bersama aman. Menghapus satu kartu dari lembar ubah juga bisa diurungkan, dan minta konfirmasi bila kartunya sudah dipelajari.
 - **Pindah**: kartu yang sama berpindah deck, **ID tetap** sehingga jadwal, riwayat, dan bintang ikut utuh. Karena ID memuat id deck asal, di rekaman `ud:` deck tujuan kartu itu diberi penanda `o` (deck asal); hanya ID asing yang bertanda `o` cocok yang diterima saat memuat, dan satu ID tidak pernah hidup di dua deck (yang kedua diberi ID baru). Versi aplikasi lama menganggap kartu bertanda itu ID rusak dan memberinya ID baru (jadwalnya terlepas), jadi hindari memuat data baru di versi lama.
 - **Urutkan**: seret gagang ⠿ (jari, stilus, mouse; menggulung otomatis di tepi), atau tombol ▲ ▼ (fokus tetap di tombol sehingga bisa ditekan berulang), atau ketuk nomor untuk "pindah ke nomor…" di deck besar. Urutan = urutan larik `cards` di rekaman `ud:` (tanpa skema baru) dan dipakai untuk urutan kartu baru di sesi belajar.
 
-Kode: aturan data di `js/core/userdecks.js` (`duplicateCards`, `removeCards`, `moveCards`, `reorderCard`, `moveTargets`, semuanya mengembalikan `undo()`), alat tampilan di `js/ui/cardmanage.js`, penyambungan di `js/ui/mydecks.js`.
+Kode: aturan data di `js/core/userdecks.js` (`duplicateCards`, `removeCards`, `moveCards`, `moveToPart`, `reorderCard`, `moveTargets`, semuanya mengembalikan `undo()`), alat tampilan di `js/ui/cardmanage.js`, penyambungan di `js/ui/mydecks.js`.
 
 ## Buku Bunpou: penjelasan gampang per pola
 
@@ -331,7 +387,10 @@ node tools/test-fsrs.js                    # FSRS-7 vs nilai rujukan
 node tools/test-scheduler.js               # penjadwal: langkah belajar, lapse, undo, fuzz
 TZ=Asia/Jakarta node tools/test-core.js    # store, sesi harian, batas, backup, migrasi
 node tools/test-furigana.js                # mesin furigana vs hasil versi lama
-node tools/test-userdecks.js               # deck buatan pengguna: pembaca teks, batas, simpan/muat, undo, cadangan, keamanan
+node tools/test-recommend.js               # rekomendasi pengulangan: skenario, sapuan invarian, simulasi FSRS, hanya-baca, cadangan, terjemahan
+node tools/test-recommend-ui.js            # rekomendasi pengulangan di layar belajar + Pengaturan (study.js/settings.js asli, DOM tiruan)
+node tools/test-userdecks.js               # deck buatan pengguna: pembaca teks, batas, simpan/muat, undo, cadangan, keamanan, part di dalam satu deck
+node tools/test-userparts-ui.js            # part di dalam satu deck di lembar deck, daftar Bagian, dialog, impor teks, editor (decks.js/mydecks.js asli, DOM tiruan)
 node tools/test-cardmanage.js             # kelola kartu: duplikat, urutan, hapus banyak + undo, pindah deck, media bersama, data rusak
 node tools/test-cardinfo.js               # informasi tambahan kartu: buat/ubah/simpan/muat ulang, kartu lama, data rusak, FSRS tak berubah
 node tools/test-richtext.js              # format teks: inti, penyimpanan, keamanan
@@ -346,6 +405,7 @@ python3 tools/qa-richpreview.py          # (opsional, butuh Playwright) uji gabu
 python3 tools/qa-cardmanage.py             # (opsional, butuh Playwright) uji kelola kartu di Chromium: tekan lama, seret (mouse & sentuh), konfirmasi, Urungkan
 python3 tools/qa-search-manage.py          # (opsional, butuh Playwright) uji gabungan Cari & Filter x Kelola kartu: Pilih semua hanya yang tampil, Urutkan mereset filter
 python3 tools/qa-cardinfo.py               # (opsional, butuh Playwright) uji tampilan informasi tambahan di Chromium
+node tools/test-search.js              # pencarian: pencocok kata kunci (bab 7 ≠ bab 17, 1 huruf, kata pendek), deck, Buku Bunpou, kotoba
 node tools/verify-buku.js                  # isi Buku Bunpou: struktur, furigana, penanda, jumlah contoh (--list untuk baca ulang)
 node tools/verify-data.js "<folder versi lama>"   # (opsional) bukti pemecahan data tidak menghilangkan kartu
 ```

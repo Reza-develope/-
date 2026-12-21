@@ -147,7 +147,7 @@
         if (!wrap.isConnected) return; books = booksSync(); paint();
       }, function (e) {
         if (!wrap.isConnected) return; U.clear(box);
-        box.appendChild(h('div.study-msg', h('h2', 'Buku gagal dimuat'), h('p', (e && e.message) || 'Periksa koneksi lalu coba lagi.'), h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: load }, 'Coba lagi'))));
+        box.appendChild(h('div.study-msg', h('h2', 'Buku gagal dimuat'), h('p', (e && e.message) || 'Periksa koneksi lalu coba lagi.'), h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: load }, __t('Coba lagi')))));
       });
     }
     if (B.levels().every(function (lv) { return B.loaded(lv.id); })) { books = booksSync(); paint(); } else load();
@@ -242,7 +242,7 @@
       setBtn(V.prev, 'back', p ? p.label : 'Sebelumnya');
       V.prev.setAttribute('aria-label', p ? 'Sebelumnya: ' + p.label : 'Sebelumnya');
       V.next.onclick = stepNext;
-      setBtn(V.next, n ? 'chev' : 'check', n ? n.label : 'Selesai', true);
+      setBtn(V.next, n ? 'chev' : 'check', n ? n.label : __t('Selesai'), true);
       V.next.setAttribute('aria-label', n ? 'Berikutnya: ' + n.label : 'Selesai, tutup buku');
     }
     function drawContent() {

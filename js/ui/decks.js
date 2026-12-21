@@ -43,7 +43,7 @@
     var st = FC.session.deckStats(d.id, LS), lock = D.lockOf(d.id), kids = D.childDecks(d.id);
     var pct = d.count ? Math.min(100, Math.round(st.learned / d.count * 100)) : 0;
     var meta = h('div.row-sub.meta');
-    if (d.soon) meta.appendChild(h('span', 'Segera hadir'));
+    if (d.soon) meta.appendChild(h('span', __t('Segera hadir')));
     else {
       meta.appendChild(h('span', U.fmtNum(d.count) + ' kartu'));
       if (kids.length) meta.appendChild(h('span', kids.length + ' bagian'));
@@ -65,22 +65,22 @@
     var n = FC.store.starCount();
     return h('button.row.deck-row.star-row', { type: 'button', onclick: function () { DU.openStar(); } },
       h('span.star-glyph', UI.iconEl('star', 'fill')),
-      h('div.row-main', h('div.row-title', 'Kartu Susah'), h('div.row-sub.meta', h('span', n + ' kartu bertanda bintang'))),
+      h('div.row-main', h('div.row-title', __t('Kartu Susah')), h('div.row-sub.meta', h('span', n + ' kartu bertanda bintang'))),
       h('div.row-end', UI.iconEl('chev', 'sm')));
   }
 
   /* ---------- layar Deck ---------- */
   function build(el) {
     built = true;
-    refs.search = h('input.input', { type: 'search', placeholder: 'Cari deck, kotoba, atau arti (mis. "keluar")', 'aria-label': 'Cari deck dan kotoba', autocomplete: 'off', enterkeyhint: 'search' });
+    refs.search = h('input.input', { type: 'search', placeholder: 'Cari deck, kotoba, atau arti (mis. "keluar")', 'aria-label': __t('Cari deck dan kotoba'), autocomplete: 'off', enterkeyhint: 'search' });
     refs.search.addEventListener('input', U.debounce(function () { if (refs.search.value.trim() !== state.q.trim()) kn.show = 20; state.q = refs.search.value; renderList(); }, 120));
     refs.chips = h('div.chips', { role: 'group', 'aria-label': 'Saring menurut kelompok' });
-    [{ id: 'all', title: 'Semua' }].concat(D.groups).forEach(function (g) {
+    [{ id: 'all', title: __t('Semua') }].concat(D.groups).forEach(function (g) {
       var b = h('button.chip', { type: 'button', 'data-g': g.id, onclick: function () { state.group = g.id; syncChips(); renderList(); } }, g.title);
       refs.chips.appendChild(b);
     });
     refs.list = h('div.deck-list');
-    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', 'Deck'), h('p.screen-sub', 'Pilih deck untuk dipelajari atau dilatih. Kartu hanya diunduh saat dibuka.'))));
+    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', window.FC.i18n.t('Deck')), h('p.screen-sub', window.FC.i18n.t('Pilih deck untuk dipelajari atau dilatih. Kartu hanya diunduh saat dibuka.')))));
     el.appendChild(h('div.search', UI.iconEl('search'), refs.search));
     el.appendChild(h('div.chips-wrap', refs.chips));
     el.appendChild(refs.list);
@@ -91,8 +91,8 @@
     var tops = D.topDecks(g.id), packs = tops.filter(function (d) { return d.pack; }), regular = tops.filter(function (d) { return !d.pack; });
     var sec = h('section.group', h('div.group-head', h('h2.group-title', g.title), g.sub ? h('span.group-sub.jp', g.sub) : null));
     if (regular.length) sec.appendChild(h('div.rows', regular.map(function (d) { return DU.row(d, LS); })));
-    if (packs.length) { sec.appendChild(h('h3.subhead', 'Paket gabungan')); sec.appendChild(h('div.rows', packs.map(function (d) { return DU.row(d, LS); }))); }
-    if (!regular.length && !packs.length) sec.appendChild(h('p.muted.small', 'Belum ada deck.'));
+    if (packs.length) { sec.appendChild(h('h3.subhead', __t('Paket gabungan'))); sec.appendChild(h('div.rows', packs.map(function (d) { return DU.row(d, LS); }))); }
+    if (!regular.length && !packs.length) sec.appendChild(h('p.muted.small', __t('Belum ada deck.')));
     return sec;
   }
 
@@ -111,6 +111,7 @@
   /* ---------- hasil pencarian: kotoba (semua deck) + deck ---------- */
   var kn = { load: false, partial: false, show: 20 };
   function searchView(list, LS, q) {
+    if (!U.matcher(q)) { list.appendChild(h('div.empty', h('h3', 'Ketik lebih panjang'), h('p', 'Isi minimal 2 huruf (atau 1 kanji/kana) supaya hasilnya tidak melebar ke mana-mana.'))); return; }
     var hits = D.searchDecks(q).filter(function (d) { return state.group === 'all' || d.group === state.group; });
     var host = h('div.kotoba-results'), found = [];
     list.appendChild(host);
@@ -123,9 +124,9 @@
         var dir = dirNow(), shown = found.slice(0, kn.show);
         host.appendChild(h('p.muted.small.result-count', U.fmtNum(found.length) + ' kotoba ditemukan' + (found.length > shown.length ? ', menampilkan ' + shown.length + ' pertama' : '')));
         host.appendChild(h('div.citems', shown.map(function (it) { return cardRow(it.c, dir, it.places); })));
-        if (found.length > shown.length) host.appendChild(h('button.btn.btn-quiet.btn-block', { type: 'button', onclick: function () { kn.show += 20; renderList(); } }, 'Tampilkan lebih banyak'));
+        if (found.length > shown.length) host.appendChild(h('button.btn.btn-quiet.btn-block', { type: 'button', onclick: function () { kn.show += 20; renderList(); } }, __t('Tampilkan lebih banyak')));
       }
-      if (kn.partial) host.appendChild(h('div.banner', h('span', 'Sebagian deck belum bisa dimuat, jadi hasil kotoba bisa kurang lengkap. '), h('button.btn.btn-quiet', { type: 'button', onclick: function () { kn.load = false; renderList(); } }, 'Coba lagi')));
+      if (kn.partial) host.appendChild(h('div.banner', h('span', 'Sebagian deck belum bisa dimuat, jadi hasil kotoba bisa kurang lengkap. '), h('button.btn.btn-quiet', { type: 'button', onclick: function () { kn.load = false; renderList(); } }, __t('Coba lagi'))));
     }
     if (hits.length) {
       var shownD = hits.slice(0, 60);
@@ -158,7 +159,7 @@
       h('i.s-mature', { style: { width: w(n.mature) } }), h('i.s-young', { style: { width: w(n.young + n.learn) } }), h('i.s-fresh', { style: { width: w(n.fresh) } }));
   }
   function legend() {
-    return h('div.stack-legend', h('span', h('i.s-mature'), 'Dikuasai'), h('span', h('i.s-young'), 'Dipelajari'), h('span', h('i.s-fresh'), 'Baru'));
+    return h('div.stack-legend', h('span', h('i.s-mature'), __t('Dikuasai')), h('span', h('i.s-young'), __t('Dipelajari')), h('span', h('i.s-fresh'), __t('Baru')));
   }
   function switchRow(label, hint, checked, onchange) {
     var inp = h('input', { type: 'checkbox', role: 'switch', 'aria-label': label }); inp.checked = !!checked;
@@ -167,15 +168,16 @@
   }
 
   function openSheet(id) {
-    var d = D.deck(id), par = d.parent ? D.deck(d.parent) : null, body = h('div.deck-sheet', h('p.muted', 'Memuat kartu…'));
+    var d = D.deck(id), par = d.parent ? D.deck(d.parent) : null, body = h('div.deck-sheet', h('p.muted', __t('Memuat kartu…')));
     var L = UI.sheet({ title: d.title, sub: par ? par.title : (d.sub || (D.groupOf(id) || {}).title || ''), body: body });
     function load() {
       D.resolve(id).then(function (cards) { fill(L, body, id, cards); }).catch(function (e) {
         U.clear(body);
         body.appendChild(h('div.banner.err', h('span', (e && e.message) || 'Kartu gagal dimuat.')));
-        body.appendChild(h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: function () { U.clear(body); body.appendChild(h('p.muted', 'Memuat kartu…')); load(); } }, 'Coba lagi')));
+        body.appendChild(h('div.sheet-actions', h('button.btn.btn-primary', { type: 'button', onclick: function () { U.clear(body); body.appendChild(h('p.muted', __t('Memuat kartu…'))); load(); } }, __t('Coba lagi'))));
       });
     }
+    L.refresh = load;       // dipakai tombol di lembar ini yang mengubah isi deck (mis. Bagi jadi part): isi lembar dimuat ulang
     load();
   }
 
@@ -183,23 +185,23 @@
     var S = FC.store, d = D.deck(id), n = numbers(cards), lim = FC.session.limits(Date.now());
     U.clear(body);
     var go = function (fn) { return function () { var below = UI.layers(); fn(); below.forEach(function (x) { x.close(); }); }; };   // buka layar belajar dulu, baru tutup SEMUA lembar di bawahnya (satu entri riwayat saja)
-    var mine = !!d.user && !!FC.myDecks;
+    var mine = !!d.user && !d.uPart && !!FC.myDecks;      // part (bagian) deck buatan sendiri tampil seperti anak deck bawaan: tanpa tombol edit/hapus
     if (mine && !cards.length) { body.appendChild(FC.myDecks.emptyState(id, go)); body.appendChild(FC.myDecks.footer(id, L)); return; }      // deck buatan sendiri yang masih kosong
     var todayNew = Math.min(n.fresh, lim.newLeft);
-    body.appendChild(h('div.deck-stats', statBox(n.fresh, 'Baru', 'new'), statBox(n.due, 'Jatuh tempo', 'due'), statBox(n.mature, 'Dikuasai', 'mature'), statBox(n.total, 'Total')));
+    body.appendChild(h('div.deck-stats', statBox(n.fresh, __t('Baru'), 'new'), statBox(n.due, __t('Jatuh tempo'), 'due'), statBox(n.mature, __t('Dikuasai'), 'mature'), statBox(n.total, __t('Total'))));
     body.appendChild(stackBar(n)); body.appendChild(legend());
     body.appendChild(h('div.sheet-actions',
-      h('button.btn.btn-primary.btn-block', { type: 'button', onclick: go(function () { FC.study.start({ type: 'deck', id: id }); }) }, 'Belajar'),
+      h('button.btn.btn-primary.btn-block', { type: 'button', onclick: go(function () { FC.study.start({ type: 'deck', id: id }); }) }, __t('Belajar')),
       h('p.hint.center', n.due + ' review dan ' + todayNew + ' kartu baru untuk hari ini'),
-      h('button.btn.btn-block', { type: 'button', onclick: go(function () { FC.study.cram({ type: 'deck', id: id }); }) }, 'Latihan bebas'),
-      h('p.hint.center', 'Membalik semua kartu tanpa mengubah jadwal')));
-    if (mine) body.appendChild(FC.myDecks.editRow(id, go));
+      h('button.btn.btn-block', { type: 'button', onclick: go(function () { FC.study.cram({ type: 'deck', id: id }); }) }, __t('Latihan bebas')),
+      h('p.hint.center', __t('Membalik semua kartu tanpa mengubah jadwal'))));
+    if (mine) body.appendChild(FC.myDecks.editRow(id, go, L));
     var active = (S.get('active') || []).indexOf(id) >= 0, locked = !!D.lockOf(id) || (d.parent && !!D.lockOf(d.parent));
-    body.appendChild(switchRow('Ikut sesi harian', locked ? 'Deck terkunci baru ikut sesi harian setelah kuncinya dibuka di halaman ini.' : 'Kartu baru dan review deck ini muncul di Beranda.', active, function (on) {
+    body.appendChild(switchRow(__t('Ikut sesi harian'), locked ? 'Deck terkunci baru ikut sesi harian setelah kuncinya dibuka di halaman ini.' : 'Kartu baru dan review deck ini muncul di Beranda.', active, function (on) {
       var cur = (S.get('active') || []).filter(function (x) { return x !== id; });
       if (on) cur.push(id);
       S.set('active', cur); FC.bus.emit('progress');
-      UI.toast(on ? 'Masuk ke sesi harian' : 'Dikeluarkan dari sesi harian');
+      UI.toast(on ? __t('Masuk ke sesi harian') : 'Dikeluarkan dari sesi harian');
     }));
     var kids = D.childDecks(id);
     if (kids.length) {
@@ -208,7 +210,7 @@
       body.appendChild(h('div.rows', kids.map(function (k) { var row = DU.row(k, LS); return row; })));
     }
     body.appendChild(h('div.rows.tight', h('button.row', { type: 'button', onclick: function () { DU.openCardList(D.titleOf(id), cards); } },
-      h('div.row-main', h('div.row-title', 'Daftar kartu'), h('div.row-sub', U.fmtNum(cards.length) + ' kartu, ketuk untuk melihat detail jadwal')), h('div.row-end', UI.iconEl('chev', 'sm')))));
+      h('div.row-main', h('div.row-title', __t('Daftar kartu')), h('div.row-sub', U.fmtNum(cards.length) + ' kartu, ketuk untuk melihat detail jadwal')), h('div.row-end', UI.iconEl('chev', 'sm')))));
     if (n.fresh < n.total) {
       body.appendChild(h('button.btn.btn-quiet.btn-danger-quiet.btn-block', { type: 'button', onclick: function () {
         UI.confirm({ title: 'Atur ulang progres deck ini?', text: 'Semua kartu di deck ini kembali jadi baru, di kedua arah. Riwayat review di Statistik tetap tersimpan.', ok: 'Atur ulang', danger: true }).then(function (ok) {
@@ -224,18 +226,18 @@
   DU.openStar = function () {
     var S = FC.store, n0 = S.starCount();
     if (!n0) { UI.toast('Belum ada kartu bintang. Ketuk ⭐ saat belajar untuk menandai kartu susah.'); return; }
-    var body = h('div.deck-sheet', h('p.muted', 'Memuat kartu…'));
-    var L = UI.sheet({ title: 'Kartu Susah', sub: n0 + ' kartu bertanda bintang', body: body });
+    var body = h('div.deck-sheet', h('p.muted', __t('Memuat kartu…')));
+    var L = UI.sheet({ title: __t('Kartu Susah'), sub: n0 + ' kartu bertanda bintang', body: body });
     FC.session.cramCards({ type: 'star' }).then(function (cards) {
       var n = numbers(cards);
       U.clear(body);
-      body.appendChild(h('div.deck-stats', statBox(n.fresh, 'Baru', 'new'), statBox(n.due, 'Jatuh tempo', 'due'), statBox(n.mature, 'Dikuasai', 'mature'), statBox(n.total, 'Total')));
+      body.appendChild(h('div.deck-stats', statBox(n.fresh, __t('Baru'), 'new'), statBox(n.due, __t('Jatuh tempo'), 'due'), statBox(n.mature, __t('Dikuasai'), 'mature'), statBox(n.total, __t('Total'))));
       var go = function (fn) { return function () { var below = UI.layers(); fn(); below.forEach(function (x) { x.close(); }); }; };   // buka layar belajar dulu, baru tutup SEMUA lembar di bawahnya (satu entri riwayat saja)
       body.appendChild(h('div.sheet-actions',
         h('button.btn.btn-primary.btn-block', { type: 'button', onclick: go(function () { FC.study.start({ type: 'star' }); }) }, 'Belajar kartu susah'),
-        h('button.btn.btn-block', { type: 'button', onclick: go(function () { FC.study.cram({ type: 'star' }); }) }, 'Latihan bebas')));
-      body.appendChild(h('div.rows.tight', h('button.row', { type: 'button', onclick: function () { DU.openCardList('Kartu Susah', cards); } },
-        h('div.row-main', h('div.row-title', 'Daftar kartu'), h('div.row-sub', 'Ketuk bintang untuk melepas tanda')), h('div.row-end', UI.iconEl('chev', 'sm')))));
+        h('button.btn.btn-block', { type: 'button', onclick: go(function () { FC.study.cram({ type: 'star' }); }) }, __t('Latihan bebas'))));
+      body.appendChild(h('div.rows.tight', h('button.row', { type: 'button', onclick: function () { DU.openCardList(__t('Kartu Susah'), cards); } },
+        h('div.row-main', h('div.row-title', __t('Daftar kartu')), h('div.row-sub', 'Ketuk bintang untuk melepas tanda')), h('div.row-end', UI.iconEl('chev', 'sm')))));
       body.appendChild(h('button.btn.btn-quiet.btn-danger-quiet.btn-block', { type: 'button', onclick: function () {
         UI.confirm({ title: 'Kosongkan Kartu Susah?', text: 'Semua tanda bintang dilepas. Jadwal belajar kartunya tidak berubah.', ok: 'Kosongkan', danger: true }).then(function (ok) {
           if (!ok) return; S.stars().forEach(function (m) { S.setStar(m.cid, m.c, m.sh, false); });
@@ -246,12 +248,12 @@
   };
 
   /* ---------- daftar kartu ---------- */
-  var STATE_LABEL = { new: 'Baru', learn: 'Sedang belajar', review: 'Review' };
+  var STATE_LABEL = { new: __t('Baru'), learn: __t('Sedang belajar'), review: __t('Review') };
   function cardRow(c, dir, places) {
     var S = FC.store, cid = D.cid(c), rec = S.getCard(cid + ':' + dir), jp = FC.face.japanese(c), roll = S.get('rollover');
     var kind = !rec ? 'new' : rec.st === ST.REVIEW ? 'review' : 'learn', due = '';
-    if (kind === 'review') { var left = U.dayIndex(rec.due, roll) - U.dayIndex(Date.now(), roll); due = left <= 0 ? 'Hari ini' : left === 1 ? 'Besok' : U.fmtInterval(left); }
-    else if (kind === 'learn') due = 'Belajar';
+    if (kind === 'review') { var left = U.dayIndex(rec.due, roll) - U.dayIndex(Date.now(), roll); due = left <= 0 ? __t('Hari ini') : left === 1 ? __t('Besok') : U.fmtInterval(left); }
+    else if (kind === 'learn') due = __t('Belajar');
     var open = function () { FC.study.cardInfo(c); };
     return h('div.citem', { role: 'button', tabindex: '0', onclick: open, onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } },
       h('span.dot.dot-' + kind, { title: STATE_LABEL[kind], role: 'img', 'aria-label': STATE_LABEL[kind] }),
@@ -266,11 +268,11 @@
   DU.openCardList = function (title, cards, opts) {
     var PAGE = 40, shown = 0, filtered = cards, dir = dirNow();
     UI.layer('full', function (L) {
-      var list = h('div.citems'), sentinel = h('div.sentinel', { hidden: true }, h('button.btn.btn-quiet', { type: 'button', onclick: more }, 'Tampilkan lebih banyak'));
+      var list = h('div.citems'), sentinel = h('div.sentinel', { hidden: true }, h('button.btn.btn-quiet', { type: 'button', onclick: more }, __t('Tampilkan lebih banyak')));
       var count = h('p.muted.small.result-count');
-      var input = h('input.input', { type: 'search', placeholder: (opts && opts.placeholder) || 'Cari di deck ini', 'aria-label': 'Cari kartu', autocomplete: 'off' });
+      var input = h('input.input', { type: 'search', placeholder: (opts && opts.placeholder) || __t('Cari di deck ini'), 'aria-label': __t('Cari kartu'), autocomplete: 'off' });
       var body = h('div.full-body', h('div.full-inner', h('div.search', UI.iconEl('search'), input), count, list, sentinel));
-      var bar = UI.fullBar({ title: 'Daftar kartu', sub: title, onBack: function () { L.close(); }, actions: [UI.furiButton()] });
+      var bar = UI.fullBar({ title: __t('Daftar kartu'), sub: title, onBack: function () { L.close(); }, actions: [UI.furiButton()] });
       L.el.appendChild(bar); L.el.appendChild(body);
       function more() {
         var end = Math.min(filtered.length, shown + PAGE), frag = document.createDocumentFragment();

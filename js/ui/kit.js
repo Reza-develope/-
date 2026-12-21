@@ -54,7 +54,8 @@
     up: 'M6 15l6-6 6 6',
     move: 'M4 7.5h6.5l2 2.5H20v9H4zM9.5 14.5h6M13.5 12l2.5 2.5-2.5 2.5',
     sort: 'M8 5v14M4.5 15.5 8 19l3.5-3.5M16 19V5M12.5 8.5 16 5l3.5 3.5',
-    grip: 'M9 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2z'
+    grip: 'M9 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 5.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 10.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM9 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2zM15 15.9a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 1 0 0-2.2z',
+    sparkle: 'M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z'      // layar belajar: penanda saran (rekomendasi pengulangan)
   };
   UI.icon = function (name, cls) {
     var d = P[name] || '';
@@ -64,7 +65,7 @@
 
   /** Bilah atas untuk lapisan layar penuh: tombol kembali, judul, aksi di kanan. */
   UI.fullBar = function (o) {
-    var back = h('button.btn.btn-icon', { type: 'button', 'aria-label': o.backLabel || 'Kembali', onclick: o.onBack }, UI.iconEl(o.backIcon || 'back'));
+    var back = h('button.btn.btn-icon', { type: 'button', 'aria-label': o.backLabel || __t('Kembali'), onclick: o.onBack }, UI.iconEl(o.backIcon || 'back'));
     return h('div.fullbar', back,
       h('div.fullbar-title', h('div.t', { text: o.title || '' }), o.sub ? h('div.s', { text: o.sub }) : null),
       h('div.fullbar-actions', o.actions || []));
@@ -152,7 +153,7 @@
   UI.sheet = function (opts, onClose) {
     return UI.layer('sheet', function (L) {
       var head = h('div.sheet-head', h('div', h('h2.sheet-title', opts.title || ''), opts.sub ? h('p.sheet-sub', opts.sub) : null),
-        h('button.btn.btn-icon', { type: 'button', 'aria-label': 'Tutup', onclick: function () { L.close(); } }, UI.iconEl('close')));
+        h('button.btn.btn-icon', { type: 'button', 'aria-label': __t('Tutup'), onclick: function () { L.close(); } }, UI.iconEl('close')));
       var sh = h('div.sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title || 'Lembar' }, h('div.sheet-grip'), head, opts.body);
       L.sheet = sh; L.el.appendChild(sh);
       setTimeout(function () { var f = sh.querySelector('[autofocus],button.btn-primary,button,input'); if (f && opts.focus !== false) f.focus({ preventScroll: true }); }, 60);
@@ -182,11 +183,11 @@
   };
   UI.confirm = function (opts) {
     return UI.dialog({ title: opts.title, text: opts.text, cancelValue: false, actions: [
-      { label: opts.cancel || 'Batal', value: false },
+      { label: opts.cancel || __t('Batal'), value: false },
       { label: opts.ok || 'Ya', value: true, primary: true, danger: !!opts.danger }
     ] });
   };
-  UI.alert = function (title, text, ok) { return UI.dialog({ title: title, text: text, actions: [{ label: ok || 'Mengerti', value: true, primary: true }] }); };
+  UI.alert = function (title, text, ok) { return UI.dialog({ title: title, text: text, actions: [{ label: ok || __t('Mengerti'), value: true, primary: true }] }); };
 
   /** Minta kata sandi untuk deck/kuis terkunci. Teksnya sama dengan aplikasi lama (data/locks.js). */
   UI.askPassword = function (title, kind, lock, key) {
@@ -195,7 +196,7 @@
     return UI.dialog({
       title: '🔒 ' + title, text: D.lockText(kind, lock.tier), input: { type: 'password', placeholder: 'Password…', label: 'Password' }, cancelValue: false,
       actions: [
-        { label: 'Batal', value: false },
+        { label: __t('Batal'), value: false },
         { label: 'Buka 🔓', value: true, primary: true, onclick: function (ctx) {
           if (ctx.input.value === lock.pw) { D.unlock(key); return true; }
           ctx.error.textContent = D.wrongText(); ctx.input.value = ''; ctx.shake(); return false;
@@ -245,7 +246,7 @@
     opts = opts || {};
     var R = 44, id = 'mk' + (++moonSeq), NS = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', opts.label || 'Kemajuan hari ini');
+    svg.setAttribute('aria-label', opts.label || __t('Kemajuan hari ini'));
     svg.innerHTML = '<defs><mask id="' + id + '"><rect width="100" height="100" fill="#000"/><circle cx="50" cy="50" r="' + R + '" fill="#fff"/><circle class="shade" cx="50" cy="50" r="' + (R + 0.4) + '" fill="#000"/></mask></defs>' +
       '<circle cx="50" cy="50" r="' + R + '" fill="var(--moon-body)" stroke="var(--moon-track)" stroke-width="' + (opts.ring || 2.2) + '"/>' +
       '<circle cx="50" cy="50" r="' + R + '" fill="var(--seal)" mask="url(#' + id + ')"/>';
@@ -302,7 +303,7 @@
       return chain;
     }).then(function () {
       return UI.dialog({ title: o.title || ((o.label || 'Cadangan') + ' siap'), text: 'Ukuran ' + kb(want) + '. ' + (note ? note + ' ' : '') + '"Simpan ke folder" membuka dialog Android (pilih folder Download). Kalau gagal atau hasilnya kosong, pakai "Bagikan" lalu pilih Drive, Telegram, atau WhatsApp.', cancelValue: false, actions: [
-        { label: 'Batal', value: false }, { label: 'Bagikan', value: 'share' }, { label: 'Simpan ke folder', value: 'save', primary: true }] });
+        { label: __t('Batal'), value: false }, { label: __t('Bagikan'), value: 'share' }, { label: 'Simpan ke folder', value: 'save', primary: true }] });
     }).then(function (mode) {
       if (!mode) return { cancelled: true };
       if (mode === 'share') return P('share', { filename: filename }).then(function () { return { shared: true }; });

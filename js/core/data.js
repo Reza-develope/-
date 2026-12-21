@@ -179,6 +179,8 @@
   D.USER_GROUP = USER_GROUP.id;
   D.isUserShard = function (id) { return typeof id === 'string' && id.indexOf(USER_PREFIX) === 0; };
   D.isUserDeck = function (id) { var d = D.byId && D.byId.get(id); return !!(d && d.user); };
+  /** id part (deck anak maya) tempat sebuah kartu deck-pengguna berada, atau null bila deck-nya tidak dibagi jadi part. */
+  D.partIdOf = function (cid) { var dk = shardOfCid.get(cid), m = dk && partMaps[dk]; return (m && m.get(cid)) || null; };
 
   var collator = (typeof Intl !== 'undefined' && Intl.Collator) ? new Intl.Collator('id', { numeric: true, sensitivity: 'base' }) : null;
   var cmpText = function (a, b) { return collator ? collator.compare(a, b) : (a < b ? -1 : a > b ? 1 : 0); };
@@ -190,6 +192,16 @@
     D.decks.length = 0;
     rest.concat(mine).forEach(function (d) { D.decks.push(d); });
   }
+  var userParts = {}, partMaps = {};      // id deck → [id part]; id deck → Map(id kartu → id part). Part = bagian di dalam satu deck buatan sendiri (lihat "bagian (part)" di userdecks.js)
+  /** Lepas semua part (deck anak maya) milik satu deck pengguna dari daftar. */
+  function dropParts(id) {
+    (userParts[id] || []).forEach(function (pid) {
+      var pe = D.byId.get(pid); if (!pe) return;
+      var i = D.decks.indexOf(pe); if (i >= 0) D.decks.splice(i, 1);
+      D.byId.delete(pid); delete memo[pid];
+    });
+    delete userParts[id]; delete partMaps[id]; delete D.kids[id];
+  }
   var userIndexed = {};      // id deck → salinan daftar kartu yang terakhir didaftarkan (daftar hidup milik userdecks.js bisa sudah berubah)
   function unindexCards(id, list) {
     (list || []).forEach(function (c) {
@@ -200,7 +212,7 @@
     });
   }
   /** Pasang atau perbarui satu deck pengguna. meta: {id,title,sub,created,updated}; cards: objek kartu yang masing-masing punya `_id`. */
-  D.setUserDeck = function (meta, cards) {
+  D.setUserDeck = function (meta, cards, parts) {
     var id = meta.id, e = D.byId.get(id);
     if (!D.isUserShard(id)) throw new Error('id deck pengguna harus diawali "' + USER_PREFIX + '": ' + id);
     if (e && !e.user) throw new Error('id deck bentrok dengan deck bawaan: ' + id);
@@ -208,9 +220,20 @@
     cards.forEach(function (c) { byCid.set(c._id, c); shardOfCid.set(c._id, id); origin.set(c, id); });
     userIndexed[id] = cards.slice();
     var holder = {}; holder[id] = cards; shards[id] = holder;
-    delete memo[id];
+    delete memo[id]; dropParts(id);
     if (!e) { e = { id: id, group: USER_GROUP.id, shard: id, user: true }; D.decks.push(e); D.byId.set(id, e); }
     e.title = meta.title; e.sub = meta.sub || ''; e.count = cards.length; e.created = meta.created || 0; e.updated = meta.updated || 0;
+    if (parts && parts.length > 1) {      // bagian (part) di dalam deck ini: deck daun maya "<id>_p<nomor>", tampil di lembar deck seperti anak deck bawaan; kartunya sama dengan kartu deck ini
+      var ids = [], pm = new Map();
+      parts.forEach(function (p, i) {
+        var pid = id + '_p' + p.n;
+        holder[pid] = p.cards;
+        var pe = { id: pid, group: USER_GROUP.id, shard: id, user: true, uPart: true, parent: id, title: 'Part ' + (i + 1), sub: '', count: p.cards.length, created: e.created, updated: e.updated };
+        D.decks.push(pe); D.byId.set(pid, pe); ids.push(pid);
+        p.cards.forEach(function (c) { pm.set(c._id, pid); });
+      });
+      userParts[id] = ids; partMaps[id] = pm; D.kids[id] = ids.slice();
+    }
     sortUserDecks();
     return e;
   };
@@ -218,7 +241,7 @@
   D.dropUserDeck = function (id) {
     var e = D.byId.get(id); if (!e || !e.user) return false;
     unindexCards(id, userIndexed[id]); delete userIndexed[id];
-    delete shards[id]; delete memo[id];
+    delete shards[id]; delete memo[id]; dropParts(id);
     D.byId.delete(id);
     var i = D.decks.indexOf(e); if (i >= 0) D.decks.splice(i, 1);
     return true;
@@ -226,12 +249,10 @@
 
   /* ---------- pencarian deck ---------- */
   D.searchDecks = function (q) {
-    q = U.norm(q).trim(); if (!q) return [];
-    var terms = q.split(/\s+/);
+    var m = U.matcher(q); if (!m) return [];
     return D.decks.filter(function (d) {
       var g = D.groupById.get(d.group), par = d.parent ? D.byId.get(d.parent) : null;
-      var hay = U.norm([d.title, d.sub, d.keywords, d.id.replace(/_/g, ' '), g && g.title, g && g.sub, par && par.title].join(' '));
-      return terms.every(function (t) { return hay.indexOf(t) >= 0; });
+      return m(U.norm([d.title, d.sub, d.keywords, d.id.replace(/_/g, ' '), g && g.title, g && g.sub, par && par.title].join(' ')));
     });
   };
 

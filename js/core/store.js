@@ -21,6 +21,7 @@
   var DEFAULTS = {
     theme: 'auto',            // auto | light | dark
     uiSize: 'l',              // ukuran aplikasi: l = besar (tampilan asli) · m = sedang · s = kecil
+    lang: 'id',               // bahasa tampilan aplikasi (hanya menu & tombol, bukan kartu): id | en | ja
     furigana: false,
     dir: 'f',                 // f = Jepang → Indonesia · r = Indonesia → Jepang
     newPerDay: 20,
@@ -38,6 +39,7 @@
     tts: false,               // ucapkan kartu otomatis
     ttsRate: 0.9,
     haptics: true,
+    recommend: false,         // rekomendasi pengulangan: tandai satu tombol Lagi/Sulit/Bagus/Mudah yang disarankan (js/core/recommend.js); mati bawaan
     showExample: true,
     active: [],               // id deck yang kartu barunya ikut sesi harian
     lastDeck: '',
@@ -207,6 +209,8 @@
     });
   };
   S.cardLog = function (k) { return S.allLog().then(function (rows) { return rows.filter(function (l) { return l.k === k; }); }); };
+  /** Riwayat yang sudah dimuat ke memori (urut lama → baru), atau null bila belum dimuat. Hanya membaca, tanpa menunggu disk (dipakai js/core/recommend.js). */
+  S.logIfLoaded = function () { return S._logCache || null; };
 
   /* ---------- ⭐ kartu susah ---------- */
   S.isStarred = function (cid) { return S._marks.has(cid); };

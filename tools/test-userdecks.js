@@ -377,6 +377,156 @@ const T0 = new Date(2026, 0, 15, 9, 0).getTime();
   const part2 = F.parts({ front: '漢字', back: 'かんじ', backSub: 'x' }, 'f');
   ok('parts: kartu normal tetap bisa memakai furigana', part2.q.ruby === true && part2.q.html.indexOf('<ruby>') >= 0);
 
+  /* ============ 9. part di dalam SATU deck (UD.partPlan / createParts / splitDeck / moveToPart) ============ */
+  {
+  const mk = (n, pfx) => Array.from({ length: n }, (_, i) => ({ front: pfx + i, back: 'b' + i, backSub: 'arti ' + i }));
+  const fronts = id => UD.cards(id).map(c => c.front);
+  const counts = id => UD.partsInfo(id).list.map(p => p.count);
+  const cloneJ = x => JSON.parse(JSON.stringify(x));
+
+  /* --- rencana pembagian (tidak menyimpan apa pun) --- */
+  const p300 = UD.partPlan(mk(300, 'k'), 10);
+  ok('partPlan: 300 kartu → 10 part, masing-masing 30 kartu', p300.parts === 10 && p300.cards.length === 300 && p300.sizes.length === 10 && p300.sizes.every(s => s === 30), J(p300.sizes));
+  const p305 = UD.partPlan(mk(305, 'k'), 10);
+  ok('partPlan: sisa dibagi ke part paling depan (305 → 31×5 lalu 30×5)', J(p305.sizes) === J([31, 31, 31, 31, 31, 30, 30, 30, 30, 30]), J(p305.sizes));
+  const p4 = UD.partPlan(mk(4, 'k'), 10);
+  ok('partPlan: kartu lebih sedikit dari part → jumlah part mengikuti kartu', p4.parts === 4 && J(p4.sizes) === J([1, 1, 1, 1]), J(p4.sizes));
+  const pk = UD.partPlan([...mk(3, 'a'), { front: 'a0', back: 'b0', backSub: 'arti 0' }, { front: '', backSub: 'x' }], 2);
+  ok('partPlan: kembar dan tak sah dibuang, dihitung terpisah', pk.cards.length === 3 && pk.dup === 1 && pk.bad === 1 && pk.parts === 2 && J(pk.sizes) === J([2, 1]), J([pk.cards.length, pk.dup, pk.bad, pk.sizes]));
+  ok('partPlan: tanpa kartu → 0 part; jumlah part tak valid → 1', UD.partPlan([], 5).parts === 0 && UD.partPlan(mk(5, 'q'), 'x').parts === 1 && UD.partPlan(null, 5).cards.length === 0);
+  const p50 = UD.partPlan(mk(300, 'k'), 50);
+  ok('partPlan: jumlah part dibatasi LIMITS.parts (20)', UD.LIMITS.parts === 20 && p50.parts === 20 && p50.sizes.length === 20 && p50.sizes.every(s => s === 15), p50.parts);
+
+  /* --- createParts: SATU deck yang berisi part, bukan banyak deck --- */
+  const before0 = UD.totals().decks;
+  const A = UD.createParts({ title: 'Bab 13', sub: 'uji', cards: mk(300, 'x'), parts: 10 });
+  ok('createParts: SATU deck (bukan sepuluh), judul & keterangan apa adanya, 300 kartu', A.ok && A.ids.length === 1 && A.id === A.ids[0] && A.parts === 10 && A.added === 300 && A.skipped === 0 && UD.totals().decks === before0 + 1 && UD.get(A.id).title === 'Bab 13' && UD.get(A.id).sub === 'uji' && UD.get(A.id).count === 300, J(A));
+  const pi0 = UD.partsInfo(A.id);
+  ok('partsInfo: 10 part × 30 kartu, nomor tetap 1…10, id maya "<deck>_p<n>"', pi0.count === 10 && pi0.list.every((p, i) => p.n === i + 1 && p.rank === i + 1 && p.count === 30 && p.id === A.id + '_p' + (i + 1)), J(counts(A.id)));
+  ok('urutan kartu di deck tetap utuh (tanpa hilang, tanpa dobel)', J(fronts(A.id)) === J(mk(300, 'x').map(c => c.front)));
+  ok('nomor bagian tidak bocor ke objek kartu (tak terlihat di JSON/Object.keys)', Object.keys(UD.cards(A.id)[0]).indexOf('_p') < 0 && J(UD.cards(A.id)[0]).indexOf('_p') < 0 && UD.cards(A.id)[0]._p === 1 && UD.cards(A.id)[299]._p === 10);
+  ok('rekaman ud: menyimpan nomor bagian per kartu (p); kolom lain tak berubah', (() => { const r = store.getKv('ud:' + A.id); return r.v === 1 && r.cards[0].p === 1 && r.cards[299].p === 10 && r.cards[30].p === 2 && J(Object.keys(r.cards[0]).sort()) === J(['back', 'backSub', 'front', 'id', 'p']); })());
+
+  /* --- pemasangan di FC.data: anak maya di lembar deck, bukan deck baru --- */
+  const kids = D.childDecks(A.id);
+  ok('data: deck punya 10 anak maya "Part 1…10" (uPart, parent = deck, 30 kartu)', kids.length === 10 && kids.every((k, i) => k.title === 'Part ' + (i + 1) && k.uPart === true && k.parent === A.id && k.count === 30 && k.id === A.id + '_p' + (i + 1)), J(kids.map(k => k.title)));
+  ok('data: part tidak muncul sebagai deck teratas Deck Saya dan tidak dihitung deck pengguna', D.topDecks(D.USER_GROUP).every(d => !d.uPart && !d.parent) && D.topDecks(D.USER_GROUP).length === before0 + 1 && UD.list().length === UD.totals().decks && UD.moveTargets(A.id).every(t => !/_p\d+$/.test(t.id)));
+  const p3 = await D.resolve(A.id + '_p3');
+  ok('data: resolve(part 3) = 30 kartu part itu saja, berurutan (x60…x89)', p3.length === 30 && p3[0].front === 'x60' && p3[29].front === 'x89', p3.length);
+  ok('data: resolve(deck) tetap semua 300 kartu; leavesOf(deck) = deck itu saja (tak dihitung dua kali)', (await D.resolve(A.id)).length === 300 && J(D.leavesOf(A.id)) === J([A.id]));
+  ok('data: titleOf(part) = "Bab 13, Part 3"; partIdOf(kartu) menunjuk part-nya', D.titleOf(A.id + '_p3') === 'Bab 13, Part 3' && D.partIdOf(p3[0]._id) === A.id + '_p3' && D.partIdOf(UD.cards(A.id)[0]._id) === A.id + '_p1' && D.partIdOf('u_xx.1') === null);
+
+  /* --- belajar per part: jadwal tetap milik kartu, statistik per part dihitung dari kartunya --- */
+  store.patch({ newPerDay: 20, revPerDay: 200, mix: 'campur', newOrder: 'urut', dir: 'f' });
+  const got3 = [];
+  for (let k = 0; k < 2; k++) { const sx = await session.build({ scope: { type: 'deck', id: A.id + '_p3' }, now: T0 + k * 10 }); const ix = sx.next(T0 + k * 10); got3.push(ix.cid); if (k === 0) ok('sesi part 3: judul "Bab 13, Part 3"', sx.title === 'Bab 13, Part 3', sx.title); sx.answer(4, T0 + k * 10 + 1000); }
+  ok('sesi part 3: hanya kartu part 3, berurutan (x60 lalu x61), bukan x0', got3[0] === p3[0]._id && got3[1] === p3[1]._id, J(got3));
+  const s5 = await session.build({ scope: { type: 'deck', id: A.id + '_p5' }, now: T0 }); const i5 = s5.next(T0); s5.answer(4, T0 + 1000);
+  ok('sesi part 5: kartu pertama x120', i5.card.front === 'x120', i5.card.front);
+  const rec3 = store.getCard(p3[0]._id + ':f'), LS = session.leafStats(T0 + 5000);
+  ok('catatan belajar kartu part tetap memakai deck induk (dk dan sh = id deck)', rec3 && rec3.dk === A.id && rec3.sh === A.id && rec3.id === p3[0]._id, J(rec3 && [rec3.dk, rec3.sh]));
+  ok('statistik: deck 3 dipelajari, part 3 = 2, part 5 = 1, part lain 0, deck tidak dihitung dobel', LS[A.id].learned === 3 && LS[A.id + '_p3'].learned === 2 && LS[A.id + '_p5'].learned === 1 && !LS[A.id + '_p1'] && session.deckStats(A.id, LS).learned === 3 && session.deckStats(A.id + '_p3', LS).learned === 2 && session.deckStats(A.id + '_p1', LS).learned === 0, J([LS[A.id], LS[A.id + '_p3'], LS[A.id + '_p5']]));
+  const cram = await session.cramCards({ type: 'deck', id: A.id + '_p3' });
+  ok('latihan bebas part 3 = 30 kartu part itu', cram.length === 30 && cram[0].front === 'x60');
+  const nReset = await session.resetDeck(A.id + '_p3');
+  ok('reset progres part 3: hanya catatan kartu part itu (2) yang dihapus; part 5 utuh', nReset === 2 && !store.getCard(p3[0]._id + ':f') && !!store.getCard(UD.cards(A.id).filter(c => c._p === 5)[0]._id + ':f'), nReset);
+
+  /* --- kartu baru, duplikat, pindah antar part --- */
+  const add1 = UD.addCard(A.id, { front: 'baru1', back: 'baru1', backSub: 'arti baru 1' });
+  const add2 = UD.addCards(A.id, [{ front: 'baru2', backSub: 'b2' }, { front: 'baru3', backSub: 'b3' }]);
+  ok('kartu baru (satu, banyak) masuk ke part TERAKHIR', add1.ok && add2.added === 2 && J(counts(A.id)) === J([30, 30, 30, 30, 30, 30, 30, 30, 30, 33]) && UD.cards(A.id).slice(-3).every(c => c._p === 10) && D.childDecks(A.id)[9].count === 33 && D.byId.get(A.id).count === 303, J(counts(A.id)));
+  const src2 = UD.cards(A.id).filter(c => c._p === 2)[5];
+  const dup = UD.duplicateCards(A.id, [src2._id]);
+  ok('duplikat kartu tetap di part yang sama (part 2 jadi 31); urungkan mengembalikan 30', dup.ok && dup.cards[0]._p === 2 && counts(A.id)[1] === 31 && dup.undo() === true && counts(A.id)[1] === 30);
+  const ids1 = UD.cards(A.id).filter(c => c._p === 1).slice(0, 5).map(c => c._id);
+  const mv = UD.moveToPart(A.id, ids1, 3);
+  ok('pindah ke part lain: part 1 = 25, part 3 = 35; urutan kartu di deck tak berubah', mv.ok && mv.count === 5 && counts(A.id)[0] === 25 && counts(A.id)[2] === 35 && J(fronts(A.id).slice(0, 3)) === J(['x0', 'x1', 'x2']), J(counts(A.id)));
+  ok('pindah ke part: kartu muncul di resolve(part 3), hilang dari part 1', (await D.resolve(A.id + '_p3')).length === 35 && (await D.resolve(A.id + '_p1')).length === 25 && D.partIdOf(ids1[0]) === A.id + '_p3');
+  ok('pindah ke part yang sama, part yang tidak ada, atau tanpa pilihan ditolak', !UD.moveToPart(A.id, ids1, 3).ok && !UD.moveToPart(A.id, ids1, 42).ok && !UD.moveToPart(A.id, [], 2).ok && !UD.moveToPart('u_tidakada', ids1, 2).ok);
+  ok('urungkan pindah ke part → 30/30; urungkan kedua kali ditolak', mv.undo() === true && counts(A.id)[0] === 30 && counts(A.id)[2] === 30 && mv.undo() === false);
+  const ids4 = UD.cards(A.id).filter(c => c._p === 4).map(c => c._id);
+  const rm4 = UD.removeCards(A.id, ids4), kids9 = D.childDecks(A.id);
+  ok('hapus semua kartu sebuah part: part itu hilang, sisanya Part 1…9 (id tetap, nomor 4 dilewati)', rm4.ok && kids9.length === 9 && kids9.every((k, i) => k.title === 'Part ' + (i + 1)) && kids9[3].id === A.id + '_p5' && !D.byId.get(A.id + '_p4'), J(kids9.map(k => k.id)));
+  ok('urungkan hapus: part 4 kembali lengkap dengan kartunya', rm4.undo() === true && D.childDecks(A.id).length === 10 && counts(A.id)[3] === 30 && !!D.byId.get(A.id + '_p4'));
+
+  /* --- pindah kartu ke DECK lain: nomor bagian hanya berlaku di deck asal --- */
+  const C = UD.createParts({ title: 'Tujuan', cards: mk(6, 'c'), parts: 2 });
+  const mover = UD.cards(A.id).filter(c => c._p === 2)[0];
+  const mvc = UD.moveCards(A.id, [mover._id], C.id);
+  ok('pindah ke deck lain yang punya part: lepas dari part asal, masuk part terakhir tujuan', mvc.ok && counts(A.id)[1] === 29 && J(counts(C.id)) === J([3, 4]) && UD.cards(C.id).slice(-1)[0]._id === mover._id && D.partIdOf(mover._id) === C.id + '_p2', J(counts(C.id)));
+  ok('urungkan pindah deck: kartu kembali ke Part 2 di deck asal, tujuan 3/3 lagi', mvc.undo() === true && counts(A.id)[1] === 30 && mover._p === 2 && D.partIdOf(mover._id) === A.id + '_p2' && J(counts(C.id)) === J([3, 3]));
+  const E = UD.create({ title: 'Biasa', cards: mk(2, 'e') });
+  const mve = UD.moveCards(A.id, [mover._id], E.id);
+  ok('pindah ke deck TANPA part: nomor dilepas, deck tujuan tetap tanpa part; urungkan memulihkan nomor', mve.ok && mover._p === undefined && UD.partsInfo(E.id).count === 0 && mve.undo() === true && mover._p === 2 && counts(A.id)[1] === 30);
+
+  /* --- bagi ulang, satukan, urungkan --- */
+  store.set('active', [A.id + '_p9', A.id + '_p2', A.id]);
+  const sp3 = UD.splitDeck(A.id, 3);
+  ok('splitDeck 3: tiga part 101/101/101 dari 303 kartu; part lama lenyap; deck tetap satu', sp3.ok && sp3.parts === 3 && J(sp3.sizes) === J([101, 101, 101]) && J(counts(A.id)) === J([101, 101, 101]) && D.childDecks(A.id).length === 3 && !D.byId.get(A.id + '_p4') && UD.get(A.id).count === 303, J(counts(A.id)));
+  ok('splitDeck: id part yang sudah tidak ada dibuang dari sesi harian, yang masih ada tetap', J(store.get('active')) === J([A.id + '_p2', A.id]), J(store.get('active')));
+  ok('splitDeck: urutan kartu tak berubah dan jadwal belajar tak tersentuh', J(fronts(A.id).slice(0, 2)) === J(['x0', 'x1']) && !!store.getCard(UD.cards(A.id)[120]._id + ':f'));      // x120 sudah pernah dijawab
+  ok('splitDeck diurungkan → 10 part seperti semula; urungkan kedua kali ditolak', sp3.undo() === true && J(counts(A.id)) === J([30, 30, 30, 30, 30, 30, 30, 30, 30, 33]) && sp3.undo() === false, J(counts(A.id)));
+  const sp1 = UD.splitDeck(A.id, 1);
+  ok('splitDeck 1: tanpa part lagi; anak maya hilang; rekaman ud: tanpa p', sp1.ok && sp1.parts === 0 && UD.partsInfo(A.id).count === 0 && D.childDecks(A.id).length === 0 && !D.byId.get(A.id + '_p1') && store.getKv('ud:' + A.id).cards.every(c => !('p' in c)) && UD.cards(A.id).every(c => c._p === undefined));
+  ok('kartu baru di deck tanpa part tetap tanpa nomor', UD.addCard(A.id, { front: 'baru4', backSub: 'b4' }).ok && UD.partsInfo(A.id).count === 0 && UD.cards(A.id).slice(-1)[0]._p === undefined && UD.removeCard(A.id, UD.cards(A.id).slice(-1)[0]._id).ok);
+  ok('splitDeck 1 diurungkan → 10 part kembali', sp1.undo() === true && UD.partsInfo(A.id).count === 10);
+  const sp99 = UD.splitDeck(A.id, 999);
+  ok('splitDeck: jumlah part dibatasi 20 (303 kartu → 16×3 lalu 15×17)', sp99.ok && sp99.parts === 20 && sp99.sizes.reduce((a, b) => a + b, 0) === 303 && sp99.sizes[0] === 16 && sp99.sizes[19] === 15, J(sp99.sizes));
+  sp99.undo();
+  ok('splitDeck: deck kosong atau tak dikenal ditolak; satu kartu tak bisa dibagi (0 part)', !UD.splitDeck(UD.create({ title: 'Hampa' }).id, 3).ok && UD.splitDeck(UD.create({ title: 'Sendiri', cards: mk(1, 's') }).id, 3).parts === 0 && !UD.splitDeck('u_tidakada', 2).ok);
+
+  /* --- nomor bagian dari data tersimpan (tidak dipercaya) --- */
+  const B = UD.create({ title: 'Rusak', cards: mk(7, 'h') });
+  const rawB = cloneJ(store.getKv('ud:' + B.id)); rawB.cards.forEach((c, i) => { c.p = [1, 1, 'x', -1, 1e9, 2.7, null][i]; });
+  store.setKv('ud:' + B.id, rawB); UD.load();
+  ok('p rusak (teks, negatif, terlalu besar, null) diabaikan; pecahan dibulatkan ke bawah; kartu tanpa nomor ikut part terakhir', J(counts(B.id)) === J([2, 5]) && UD.cards(B.id).every(c => c._p === 1 || c._p === 2), J(counts(B.id)));
+  rawB.cards.forEach(c => { c.p = 5; }); store.setKv('ud:' + B.id, rawB); UD.load();
+  ok('semua kartu di satu part saja → deck dianggap tanpa part', UD.partsInfo(B.id).count === 0 && D.childDecks(B.id).length === 0);
+  rawB.cards.forEach(c => { delete c.p; }); store.setKv('ud:' + B.id, rawB); UD.load();
+  ok('rekaman lama tanpa p tetap sah: deck biasa tanpa part', UD.partsInfo(B.id).count === 0 && UD.get(B.id).count === 7);
+
+  /* --- hapus deck bernomor part (dengan urungkan) --- */
+  store.set('active', [C.id + '_p1', C.id]);
+  const rmC = await UD.remove(C.id);
+  ok('hapus deck bernomor part: part-nya ikut lepas dari daftar deck dan dari sesi harian', rmC.ok && !D.byId.get(C.id + '_p1') && !D.kids[C.id] && J(store.get('active')) === J([]), J(store.get('active')));
+  ok('urungkan hapus deck: part kembali (nomor tersimpan di rekaman)', (await rmC.undo()) === true && UD.partsInfo(C.id).count === 2 && D.childDecks(C.id).length === 2 && J(counts(C.id)) === J([3, 3]));
+  store.set('active', []);
+
+  /* --- tahan muat ulang (penyimpanan), seperti membuka aplikasi lagi atau memulihkan cadangan --- */
+  await store.flush();
+  const afterParts = takeState();
+  await boot(afterParts); refresh(); UD.load();
+  ok('muat ulang: deck A tetap 10 part dengan isi sama; anak maya terpasang lagi', UD.partsInfo(A.id).count === 10 && J(counts(A.id)) === J([30, 30, 30, 30, 30, 30, 30, 30, 30, 33]) && D.childDecks(A.id).length === 10 && J((await D.resolve(A.id + '_p3')).map(c => c.front).slice(0, 2)) === J(['x60', 'x61']), J(counts(A.id)));
+  ok('muat ulang: deck C tetap 2 part; deck biasa tetap tanpa part', J(counts(C.id)) === J([3, 3]) && UD.partsInfo(E.id).count === 0 && D.byId.get(A.id).count === 303);
+
+  /* --- membuat deck ber-part: kasus tepi --- */
+  const single = UD.createParts({ title: 'Satu', cards: mk(3, 'z'), parts: 1 });
+  ok('createParts: 1 part = deck biasa tanpa part', single.ok && single.parts === 1 && single.sizes.length === 1 && UD.partsInfo(single.id).count === 0 && D.childDecks(single.id).length === 0 && UD.get(single.id).count === 3);
+  const few = UD.createParts({ title: 'Sedikit', cards: mk(4, 'f'), parts: 10 });
+  ok('createParts: kartu lebih sedikit dari part → jumlah part mengikuti kartu', few.ok && few.parts === 4 && J(few.sizes) === J([1, 1, 1, 1]) && J(counts(few.id)) === J([1, 1, 1, 1]));
+  const mess = UD.createParts({ title: 'Campur', cards: [...mk(3, 'a'), { front: 'a0', back: 'b0', backSub: 'arti 0' }, { front: '', backSub: 'x' }], parts: 2 });
+  ok('createParts: kartu kembar dan tak sah dilewati lalu dihitung', mess.ok && mess.added === 3 && mess.skipped === 2 && J(mess.sizes) === J([2, 1]), J([mess.added, mess.skipped, mess.sizes]));
+  const emptyD = UD.create({ title: 'Kosong', sub: 'ket' });
+  const reuseR = UD.createParts({ title: 'Nama lain', into: emptyD.id, cards: mk(9, 'e'), parts: 3 });
+  ok('createParts ke deck kosong: deck itu dipakai (id, judul, keterangan tetap) dan dibagi 3 part', reuseR.ok && reuseR.id === emptyD.id && UD.get(emptyD.id).title === 'Kosong' && UD.get(emptyD.id).sub === 'ket' && J(counts(emptyD.id)) === J([3, 3, 3]) && J(fronts(emptyD.id)) === J(mk(9, 'e').map(c => c.front)), J(counts(emptyD.id)));
+  const nonEmpty = UD.create({ title: 'Ada isi', cards: mk(2, 'n') });
+  const nr = UD.createParts({ title: 'Ada isi 2', into: nonEmpty.id, cards: mk(4, 'm'), parts: 2 });
+  ok('into diabaikan bila deck sudah berisi: deck baru dibuat, deck asal utuh', nr.ok && nr.id !== nonEmpty.id && UD.get(nonEmpty.id).count === 2 && UD.partsInfo(nonEmpty.id).count === 0 && UD.get(nr.id).title === 'Ada isi 2');
+  const t0 = UD.totals().decks;
+  const noName = UD.createParts({ title: '   ', cards: mk(3, 'q'), parts: 3 });
+  ok('createParts: nama kosong ditolak, tidak ada deck dibuat', !noName.ok && /nama/.test(noName.error) && UD.totals().decks === t0, noName.error);
+  const none = UD.createParts({ title: 'Tanpa kartu', cards: [{ front: '', backSub: 'x' }], parts: 3 });
+  ok('createParts: tanpa kartu yang sah ditolak', !none.ok && UD.totals().decks === t0, none.error);
+  const huge = UD.createParts({ title: 'Besar', cards: mk(3001, 'big'), parts: 20 });
+  ok('createParts: lebih dari 3.000 kartu dalam satu deck ditolak, tidak ada deck dibuat', !huge.ok && /3[.,]?000/.test(huge.error) && UD.totals().decks === t0, huge.error);
+  const left = UD.LIMITS.decks - UD.totals().decks;
+  for (let i = 0; i < left - 1; i++) UD.create({ title: 'Pengisi ' + i });
+  const fit = UD.createParts({ title: 'Pas', cards: mk(5, 'r'), parts: 2 });
+  ok('createParts: sisa tempat satu deck sudah cukup (satu deck berisi 2 part)', fit.ok && fit.parts === 2 && UD.totals().decks === UD.LIMITS.decks, J(fit.sizes));
+  const over = UD.createParts({ title: 'Penuh', cards: mk(5, 'r'), parts: 2 });
+  ok('createParts: melewati batas jumlah deck ditolak', !over.ok && /Maksimal/.test(over.error) && UD.totals().decks === UD.LIMITS.decks, over.error);
+  }
+
   console.log('Deck pengguna: ' + pass + ' lulus, ' + fail + ' gagal');
   if (fail) { bad.forEach(b => console.log('  ✗ ' + b)); process.exit(1); }
   console.log('LULUS — deck buatan pengguna berjalan sesuai rancangan.');

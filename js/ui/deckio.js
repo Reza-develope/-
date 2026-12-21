@@ -80,7 +80,7 @@
           h('button.btn.btn-primary.btn-block', { type: 'button', onclick: function () {
             UI.pickBinary(ACCEPT, DP.LIMITS.fileBytes).then(function (f) { if (!f) return; L.close(); DIO.handleFile(f); });
           } }, UI.iconEl('upload', 'sm'), 'Pilih berkas lain'),
-          h('button.btn.btn-block', { type: 'button', onclick: function () { L.close(); } }, 'Tutup')));
+          h('button.btn.btn-block', { type: 'button', onclick: function () { L.close(); } }, __t('Tutup'))));
       }
 
       function ready(pkg) {

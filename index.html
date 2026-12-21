@@ -14,7 +14,7 @@
   <script>
     (function () {
       window.FC = window.FC || {};
-      FC.BUILD = '2026.12.09-tampilan1';   // naikkan angka ini saat data/kode berubah (sw.js memakai versi yang sama)
+      FC.BUILD = '2026.12.20-v52';   // naikkan angka ini saat data/kode berubah (sw.js memakai versi yang sama)
       try {
         var s = JSON.parse(localStorage.getItem('fc.settings.v2') || '{}');
         if (s.theme === 'dark' || s.theme === 'light') document.documentElement.setAttribute('data-theme', s.theme);
@@ -57,9 +57,11 @@
   <script src="js/core/fsrs.js"></script>
   <script src="js/core/scheduler.js"></script>
   <script src="js/core/store.js"></script>
+  <script src="js/core/i18n.js"></script>   <!-- bahasa tampilan aplikasi (ID/EN/JA): hanya menu & tombol, bukan isi kartu -->
   <script src="js/core/media.js"></script>   <!-- gambar kartu: Blob di IndexedDB terpisah, kompresi, cadangan -->
   <script src="js/core/data.js"></script>
   <script src="js/core/session.js"></script>
+  <script src="js/core/recommend.js"></script>   <!-- rekomendasi pengulangan: saran tombol Lagi/Sulit/Bagus/Mudah (hanya membaca; mati bawaan, dinyalakan di Pengaturan) -->
   <script src="js/core/richtext.js"></script>   <!-- format teks kartu: model rentang, validasi, HTML aman (tanpa DOM) -->
   <script src="js/core/userdecks.js"></script>   <!-- "Deck Saya": deck buatan pengguna (disimpan di browser, ikut cadangan) -->
   <script src="js/core/backup.js"></script>   <!-- paket cadangan .zip: buat, periksa, pratinjau, pulihkan, verifikasi -->

@@ -283,13 +283,18 @@
   SESS.leafStats = function (now) {
     now = now || Date.now();
     var st = FC.store, dir = dirOf(), day = dayNow(now), rollover = st.get('rollover'), out = {};
-    st.allCards().forEach(function (c) {
-      if (c.dir !== dir || !c.dk) return;
-      var o = out[c.dk] || (out[c.dk] = { learned: 0, due: 0, mature: 0 });
+    var count = function (key, c) {
+      var o = out[key] || (out[key] = { learned: 0, due: 0, mature: 0 });
       o.learned++;
       if (c.st === ST.REVIEW && U.dayIndex(c.due, rollover) <= day) o.due++;
       else if ((c.st === ST.LEARN || c.st === ST.RELEARN) && c.due <= now + LEARN_AHEAD) o.due++;
       if (c.st === ST.REVIEW && (c.ivl || 0) >= 21) o.mature++;
+    };
+    st.allCards().forEach(function (c) {
+      if (c.dir !== dir || !c.dk) return;
+      count(c.dk, c);
+      var pid = FC.data.partIdOf && FC.data.partIdOf(c.id);          // kartu deck buatan sendiri yang ada di sebuah part: dihitung juga untuk part itu
+      if (pid) count(pid, c);
     });
     return out;
   };

@@ -22,6 +22,7 @@
    • MD.openBulk(opts)     tempel banyak kartu / impor deck dari teks atau berkas, dengan pratinjau sebelum disimpan
    • MD.share(id)          bagikan deck: paket lengkap .akdeck (js/ui/deckio.js) atau teks (format lama: salin, unduh .txt, kirim)
    • MD.remove(id)         hapus deck (dengan tombol Urungkan)
+   • MD.openParts(id)      bagi kartu deck jadi part DI DALAM deck itu (tampil di lembar deck sebagai daftar "Bagian", seperti Bab deck bawaan), atau satukan lagi
    Semua aturan data (batas, pembersihan teks, penyimpanan, jadwal belajar) ada di js/core/userdecks.js; berkas ini hanya tampilan.
    ===================================================================== */
 (function (root) {
@@ -201,7 +202,7 @@
     F.front = field('Tulisan Jepang (depan kartu)', richInput({ field: 'front', jp: true, lang: 'ja', placeholder: '例: 会社', max: LIM.front }, bar), 'Pilih sebagian tulisan lalu ketuk tombol format di bawah.');
     F.back = field('Cara baca (hiragana)', textInput({ jp: true, lang: 'ja', placeholder: '例: かいしゃ', max: LIM.back }), 'Boleh dikosongkan kalau tulisan depan sudah hiragana atau katakana.');
     F.backSub = field('Arti (bahasa Indonesia)', richInput({ field: 'backSub', lang: 'id', placeholder: 'mis. perusahaan', max: LIM.backSub, enter: 'done', spell: true }, bar));
-    F.example = field('Contoh kalimat', richInput({ field: 'example', jp: true, lang: 'ja', placeholder: '例: 会社に行きます。', max: LIM.example }, bar));
+    F.example = field(__t('Contoh kalimat'), richInput({ field: 'example', jp: true, lang: 'ja', placeholder: '例: 会社に行きます。', max: LIM.example }, bar));
     F.exampleMeaning = field('Arti contoh kalimat', richInput({ field: 'exampleMeaning', lang: 'id', placeholder: 'mis. Saya pergi ke kantor.', max: LIM.exampleMeaning, enter: 'done', spell: true }, bar));
     var sel = h('select.input.select.full', h('option', { value: '' }, 'Tidak diisi'));
     UD.TYPES.forEach(function (t) { sel.appendChild(h('option', { value: t }, TYPE_LABEL[t] || t)); });
@@ -312,8 +313,11 @@
 
   /* ---------- lembar deck: baris tambahan untuk deck buatan sendiri ---------- */
   /** Baris "Edit deck" (di bawah tombol belajar). go(fn) = membuka layar penuh lalu menutup lembar di bawahnya. */
-  MD.editRow = function (id, go) {
-    return h('div.rows.tight', menuRow('Edit deck', 'Tambah, ubah, atau hapus kartu', go(function () { MD.openEditor(id); })));
+  MD.editRow = function (id, go, L) {
+    var pi = UD.partsInfo(id), total = (UD.get(id) || {}).count || 0, refresh = function () { if (L && L.refresh) L.refresh(); };
+    return h('div.rows.tight',
+      menuRow('Edit deck', 'Tambah, ubah, atau hapus kartu', go(function () { MD.openEditor(id); })),
+      total >= 2 ? menuRow(pi.count ? 'Atur part' : 'Bagi jadi part', pi.count ? fmt(pi.count) + ' part · ubah jumlahnya atau satukan lagi' : 'Pecah kartu jadi beberapa part di dalam deck ini', function () { MD.openParts(id, refresh); }) : null);
   };
   /** Deck masih kosong: ajak menambah kartu. */
   MD.emptyState = function (id, go) {
@@ -388,7 +392,7 @@
       var status = h('div.my-status', { role: 'status', 'aria-live': 'polite' });
       var count = h('p.muted.small.result-count', { role: 'status', 'aria-live': 'polite' });
       var list = h('div.citems.my-cards');
-      var sentinel = h('div.sentinel', { hidden: true }, h('button.btn.btn-quiet', { type: 'button', onclick: function () { more(); } }, 'Tampilkan lebih banyak'));
+      var sentinel = h('div.sentinel', { hidden: true }, h('button.btn.btn-quiet', { type: 'button', onclick: function () { more(); } }, __t('Tampilkan lebih banyak')));
       var search = h('input.input', { type: 'search', placeholder: 'Cari kata, arti, tag…', 'aria-label': 'Cari kartu di deck ini', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' });
       var filterBadge = h('span.flt-badge', { hidden: true, 'aria-hidden': 'true' });
       var filterBtn = h('button.btn.flt-btn', { type: 'button', 'aria-haspopup': 'dialog', onclick: function () { openFilter(); } }, UI.iconEl('sliders', 'sm'), h('span', 'Filter'), filterBadge);
@@ -399,14 +403,14 @@
       var panel = h('section.my-add', h('h2.my-h', 'Tambah kartu'), status, form.el, h('p.field-hint.my-autosave', 'Perubahan tersimpan otomatis di browser ini.'));
 
       var active = (FC.store.get('active') || []).indexOf(id) >= 0;
-      var daily = FC.decksUI.switchRow('Ikut sesi harian', 'Kartu baru dan review deck ini muncul di Beranda.', active, function (on) {
+      var daily = FC.decksUI.switchRow(__t('Ikut sesi harian'), 'Kartu baru dan review deck ini muncul di Beranda.', active, function (on) {
         var cur = (FC.store.get('active') || []).filter(function (x) { return x !== id; });
         if (on) cur.push(id);
-        FC.store.set('active', cur); UI.toast(on ? 'Masuk ke sesi harian' : 'Dikeluarkan dari sesi harian');
+        FC.store.set('active', cur); UI.toast(on ? __t('Masuk ke sesi harian') : 'Dikeluarkan dari sesi harian');
       });
       var tools = h('div.my-tools',
         h('button.btn', { type: 'button', onclick: function () { MD.openBulk({ deck: id }); } }, UI.iconEl('paste', 'sm'), 'Tempel banyak'),
-        h('button.btn', { type: 'button', onclick: studyNow }, UI.iconEl('book', 'sm'), 'Belajar'));
+        h('button.btn', { type: 'button', onclick: studyNow }, UI.iconEl('book', 'sm'), __t('Belajar')));
 
       var menuBtn = h('button.btn.btn-icon', { type: 'button', 'aria-label': 'Menu deck', onclick: menu }, UI.iconEl('more'));
       var bar = UI.fullBar({ title: info().title, sub: barSub(), onBack: function () { L.close(); }, actions: [UI.furiButton(), menuBtn] });
@@ -495,7 +499,7 @@
           ctxBack.setAttribute('aria-label', 'Selesai mengurutkan'); U.clear(ctxBack); ctxBack.appendChild(UI.iconEl('check'));
         }
       }
-      function drawFoot() { if (V.mode === 'select') foot.showActions(V.sel.size, UD.moveTargets(id).length > 0); }
+      function drawFoot() { if (V.mode === 'select') foot.showActions(V.sel.size, UD.moveTargets(id).length > 0 || UD.partsInfo(id).count > 0); }
       function setSel(cid, on) {
         if (on) V.sel.add(cid); else V.sel.delete(cid);
         var el = V.rows.get(cid); if (el) { el.classList.toggle('is-sel', on); el.setAttribute('aria-checked', on ? 'true' : 'false'); }
@@ -551,10 +555,18 @@
       }
       function doMove() {
         var ids = selIds(); if (!ids.length) return;
-        var targets = UD.moveTargets(id);
-        if (!targets.length) { UI.toast('Belum ada deck lain. Buat deck baru dulu.'); return; }
-        CM.pickDeck({ title: 'Pindahkan ' + plural(ids.length) + ' ke…', sub: 'Jadwal belajar, bintang, dan gambar ikut pindah.', targets: targets, need: ids.length }).then(function (to) {
+        var targets = UD.moveTargets(id), pi = UD.partsInfo(id);
+        if (!targets.length && !pi.count) { UI.toast('Belum ada deck lain. Buat deck baru dulu.'); return; }
+        var inDeck = pi.list.map(function (p) { return { id: '@p' + p.n, title: 'Part ' + p.rank, sub: 'bagian di deck ini', count: p.count, room: LIM.cards }; });
+        CM.pickDeck({ title: 'Pindahkan ' + plural(ids.length) + ' ke…', sub: 'Jadwal belajar, bintang, dan gambar ikut pindah.', targets: inDeck.concat(targets), need: ids.length }).then(function (to) {
           if (!to || V.dead) return;
+          if (to.charAt(0) === '@') {                                                    // ke part lain di deck yang sama
+            var pn = +to.slice(2), rp = UD.moveToPart(id, ids, pn), rank = (pi.list.filter(function (p) { return p.n === pn; })[0] || {}).rank;
+            if (!rp.ok) { UI.toast(rp.error || 'Kartu tidak bisa dipindahkan.', { ms: 5200 }); return; }
+            exit();
+            foot.showUndo(plural(rp.count) + ' dipindah ke Part ' + rank + '.', function () { UI.toast(rp.undo() ? plural(rp.count) + ' dikembalikan.' : 'Tidak bisa dikembalikan.', { ms: 3600 }); });
+            return;
+          }
           var r = UD.moveCards(id, ids, to);
           if (!r.ok) { UI.toast(r.error || 'Kartu tidak bisa dipindahkan.', { ms: 5200 }); return; }
           var name = (UD.get(to) || {}).title || 'deck lain';
@@ -722,7 +734,7 @@
           U.clear(bodyEl); U.clear(foot);
           // 1. kolom yang dicari
           kids.push(sec('Cari di', 'Tanpa pilihan, semua kolom dicari. Kata yang dipisah spasi harus ketemu semuanya. Ketik #n5 untuk mencari tag, atau pakai tanda kutip untuk frasa.',
-            [opt('scope:all', 'Semua', !f.scopes.length, null, function () { f.scopes = []; })].concat(CS.SCOPES.map(function (x) {
+            [opt('scope:all', __t('Semua'), !f.scopes.length, null, function () { f.scopes = []; })].concat(CS.SCOPES.map(function (x) {
               return opt('scope:' + x.id, x.label, f.scopes.indexOf(x.id) >= 0, null, function () { tog(f.scopes, x.id); });
             }))));
           // 2. jenis kata
@@ -831,30 +843,91 @@
       studied ? h('p.hint.center', 'Kartu ini sudah punya jadwal belajar. Mengubah tulisannya tidak mengulang jadwal.') : null,
       o.allowDelete ? h('button.btn.btn-quiet.btn-danger-quiet.btn-block', { type: 'button', onclick: del }, UI.iconEl('trash', 'sm'), 'Hapus kartu') : null);
     form.el.appendChild(actions);
-    layer = UI.sheet({ title: 'Ubah kartu', sub: dk.title, body: form.el, focus: false }, function () { form.discard(); });
+    layer = UI.sheet({ title: __t('Ubah kartu'), sub: dk.title, body: form.el, focus: false }, function () { form.discard(); });
     return layer;
+  };
+
+  /* =====================================================================
+     Bagi jadi part: bagian di dalam satu deck (tampil di lembar deck sebagai daftar "Bagian")
+     ===================================================================== */
+  MD.openParts = function (id, onDone) {
+    var deck = UD.get(id); if (!deck) return null;
+    if (deck.count < 2) { UI.toast('Deck perlu minimal 2 kartu untuk dibagi jadi part.', { ms: 4200 }); return null; }
+    var cur = UD.partsInfo(id), maxN = Math.min(PARTS_MAX, deck.count), n = U.clamp(cur.count || 3, 2, maxN), sid = 'myp' + (++seq), sh = null;
+    var inp = h('input.input.step-input.num', { id: sid + '-n', type: 'number', inputmode: 'numeric', min: '1', max: String(maxN), step: '1', value: String(n), 'aria-describedby': sid + '-h' });
+    var hint = h('div.field-hint', { id: sid + '-h', 'aria-live': 'polite' });
+    var go = h('button.btn.btn-primary.btn-block', { type: 'button', onclick: apply }, '');
+    inp.addEventListener('change', function () { set(inp.value); });
+    var stepRow = h('div.field', h('label', { for: sid + '-n' }, 'Jumlah part'),
+      h('div.stepper', h('button.btn.btn-icon.step-btn', { type: 'button', 'aria-label': 'Kurangi jumlah part', onclick: function () { set(n - 1); } }, '−'), inp,
+        h('button.btn.btn-icon.step-btn', { type: 'button', 'aria-label': 'Tambah jumlah part', onclick: function () { set(n + 1); } }, '+')), hint);
+    var body = h('div.my-form',
+      h('p.my-lead', 'Kartu dibagi rata sesuai urutannya jadi beberapa part di dalam deck ini, seperti Bab pada deck bawaan. Deck tetap satu dan jadwal belajar tidak berubah.'),
+      cur.count ? h('p.pv-note', 'Sekarang: ' + partsNote(cur.list.map(function (p) { return p.count; })) + '. Membagi ulang mengatur isi tiap part dari awal menurut urutan kartu.') : null,
+      stepRow, h('div.sheet-actions', go),
+      h('p.pv-note', 'Kartu baru masuk ke part terakhir. Untuk memindahkan kartu antar part: Edit deck, Pilih, lalu Pindah.'));
+    function set(v) { v = Math.round(+v); if (isNaN(v)) v = n; n = U.clamp(v, 1, maxN); inp.value = String(n); draw(); }
+    function draw() {
+      var sizes = n > 1 ? UD.partSizes(deck.count, n) : [];
+      hint.textContent = n > 1 ? partsNote(sizes) : (cur.count ? 'Semua part disatukan lagi: deck ini jadi satu daftar kartu biasa.' : 'Satu deck tanpa part, seperti biasa.');
+      go.textContent = n > 1 ? (cur.count ? 'Bagi ulang jadi ' + n + ' part' : 'Bagi jadi ' + n + ' part') : 'Satukan lagi tanpa part';
+      go.disabled = n === 1 && !cur.count;
+    }
+    function apply() {
+      var r = UD.splitDeck(id, n);
+      if (!r.ok) { UI.toast(r.error || 'Part belum bisa dibuat.', { ms: 5200 }); return; }
+      sh.close();
+      UI.toast(r.parts > 1 ? 'Deck dibagi jadi ' + r.parts + ' part' : 'Part disatukan lagi jadi satu deck', { ms: 7000, action: { label: 'Urungkan', onclick: function () {
+        var ok = r.undo(); UI.toast(ok ? 'Dikembalikan.' : 'Tidak bisa dikembalikan.', { ms: 3200 }); if (onDone) onDone();
+      } } });
+      if (onDone) onDone();
+    }
+    sh = UI.sheet({ title: cur.count ? 'Atur part' : 'Bagi jadi part', sub: deck.title, body: body, focus: false });
+    draw();
+    return sh;
   };
 
   /* =====================================================================
      Tempel banyak kartu / impor dari teks atau berkas
      ===================================================================== */
   var DELIM = { tab: 'Tab (dari Excel atau Google Sheets)', pipe: 'garis tegak |', ',': 'koma (CSV)', ';': 'titik koma (CSV)' };
+  var PARTS_MAX = LIM.parts || 20;                                       // "Bagi jadi part": jumlah part maksimal dalam satu deck
+  /** "Part 1–3: 31 kartu · Part 4–10: 30 kartu" dari ukuran tiap part (ukuran yang sama dan berurutan digabung). */
+  function partsNote(sizes) {
+    var out = [], i = 0;
+    while (i < sizes.length) {
+      var j = i; while (j + 1 < sizes.length && sizes[j + 1] === sizes[i]) j++;
+      out.push((i === j ? 'Part ' + (i + 1) : 'Part ' + (i + 1) + '–' + (j + 1)) + ': ' + fmt(sizes[i]) + ' kartu');
+      i = j + 1;
+    }
+    return out.join(' · ');
+  }
   MD.openBulk = function (o) {
     o = o || {};
     var deck = o.deck ? UD.get(o.deck) : null;
     if (o.deck && !deck) return null;
     return UI.layer('full', function (L) {
-      var parsed = null, nameTouched = false;
+      var parsed = null, nameTouched = false, partsN = 1, partIn = null, partHint = null;
       var id = 'myb' + (++seq);
       var ta = h('textarea.textarea.jp', { rows: '9', placeholder: SAMPLE, 'aria-label': 'Daftar kartu untuk ditempel', 'aria-describedby': id + '-help', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off' });
       var pv = h('div.my-pv', { 'aria-live': 'polite' });
       var go = h('button.btn.btn-primary.btn-block', { type: 'button', disabled: true, onclick: submit }, '');
       var nameF = null, subF = null, nameBox = null;
+      var canSplit = !deck || deck.count === 0, partRow = null;      // bagi jadi part: deck baru, atau deck yang masih kosong (kartunya dibagi jadi part di dalam deck itu)
+      if (canSplit) {
+        partIn = h('input.input.step-input.num', { id: id + '-parts', type: 'number', inputmode: 'numeric', min: '1', max: String(PARTS_MAX), step: '1', value: '1', 'aria-describedby': id + '-parts-h' });
+        partHint = h('div.field-hint', { id: id + '-parts-h' }, 'Satu deck, seperti biasa. Naikkan untuk membagi kartu ke beberapa part.');
+        partIn.addEventListener('change', function () { setParts(partIn.value); });
+        partRow = h('div.field', h('label', { for: id + '-parts' }, 'Bagi jadi part'),
+          h('div.stepper', h('button.btn.btn-icon.step-btn', { type: 'button', 'aria-label': 'Kurangi jumlah part', onclick: function () { setParts(partsN - 1); } }, '−'), partIn,
+            h('button.btn.btn-icon.step-btn', { type: 'button', 'aria-label': 'Tambah jumlah part', onclick: function () { setParts(partsN + 1); } }, '+')),
+          partHint);
+      }
       if (!deck) {
         nameF = field('Nama deck', textInput({ lang: 'id', placeholder: 'mis. Kosakata kantor', max: LIM.title, enter: 'next', spell: true }));
         subF = field('Keterangan (opsional)', textInput({ lang: 'id', placeholder: 'mis. Bab 5', max: LIM.sub, enter: 'done', spell: true }));
         [nameF, subF].forEach(function (f) { f.input.addEventListener('input', function () { nameTouched = true; }); });
-        nameBox = h('div.my-namebox', nameF.el, subF.el);
+        nameBox = h('div.my-namebox', nameF.el, subF.el, partRow);
       }
       var sample = h('details.my-more.my-sample', h('summary', 'Lihat contoh format'),
         h('pre.my-pre.jp', SAMPLE),
@@ -864,40 +937,55 @@
         h('button.btn.btn-sm', { type: 'button', onclick: function () { ta.value = SAMPLE; analyze(); ta.focus(); } }, 'Pakai contoh ini'));
       var fileBtn = h('button.btn.btn-sm', { type: 'button', onclick: pickFile }, UI.iconEl('upload', 'sm'), 'Pilih berkas .txt atau .csv');
 
-      var inner = h('div.full-inner.my-inner', nameBox,
+      var inner = h('div.full-inner.my-inner', nameBox, deck ? partRow : null,
         h('p.my-lead', { id: id + '-help' }, 'Tulis atau tempel satu kartu per baris, dipisah tanda |  →  tulisan Jepang | cara baca | arti. Dari Excel atau Google Sheets? Blok sel-selnya, salin, lalu tempel di sini.'),
-        sample, h('div.field', h('label', { for: id + '-ta' }, 'Daftar kartu'), ta), h('div.my-bulk-tools', fileBtn), pv);
+        sample, h('div.field', h('label', { for: id + '-ta' }, __t('Daftar kartu')), ta), h('div.my-bulk-tools', fileBtn), pv);
       ta.id = id + '-ta';
       var bar = UI.fullBar({ title: deck ? 'Tempel banyak kartu' : 'Impor deck dari teks', sub: deck ? deck.title : 'Deck baru', onBack: function () { L.close(); } });
       var body = h('div.full-body', inner), foot = h('div.my-foot', h('div.my-foot-inner', go));
       L.el.classList.add('my-bulk'); L.el.appendChild(bar); L.el.appendChild(body); L.el.appendChild(foot);
 
-      function setGo(n) {
+      function setGo(n, p) {
+        var where = p > 1 ? ' dalam ' + p + ' part' : '';
         go.disabled = n < 1;
-        go.textContent = n < 1 ? (deck ? 'Tambahkan kartu' : 'Buat deck') : (deck ? 'Tambahkan ' + fmt(n) + ' kartu' : 'Buat deck dengan ' + fmt(n) + ' kartu');
+        go.textContent = n < 1 ? (deck ? 'Tambahkan kartu' : 'Buat deck') : (deck ? 'Tambahkan ' + fmt(n) + ' kartu' : 'Buat deck dengan ' + fmt(n) + ' kartu') + where;
+      }
+      function setParts(v) {
+        v = Math.round(+v); if (isNaN(v)) v = partsN;
+        partsN = U.clamp(v, 1, PARTS_MAX);
+        partIn.value = String(partsN);
+        partHint.textContent = partsN > 1 ? 'Kartu dibagi rata sesuai urutannya jadi part di dalam satu deck, seperti Bab pada deck bawaan.' : 'Satu deck, seperti biasa. Naikkan untuk membagi kartu ke beberapa part.';
+        analyze();
       }
       function analyze() {
         var text = ta.value;
         U.clear(pv); parsed = null;
         if (!text.trim()) { setGo(0); return; }
         var r = UD.parseText(text), cn = UD.countNew(deck ? deck.id : null, r.cards);
+        var plan = canSplit && partsN > 1 && cn.fresh ? UD.partPlan(r.cards, partsN) : null;      // bagi jadi part (deck baru atau deck kosong, dan ada kartu yang sah)
+        var total = plan ? plan.cards.length : cn.fresh, room = LIM.decks - UD.totals().decks;
+        var tooMany = !!plan && !deck && room < 1, tooBig = !!plan && plan.cards.length > LIM.cards;
         parsed = r;
         if (!deck && !nameTouched) { if (r.title) nameF.input.value = r.title; if (r.sub) subF.input.value = r.sub; }
-        setGo(cn.fresh);
+        setGo((tooMany || tooBig) ? 0 : total, plan ? plan.parts : 1);
         var lines = text.replace(/\r\n?/g, '\n').split('\n');
         if (!r.cards.length) {
           pv.appendChild(h('div.banner', UI.iconEl('info', 'sm'), h('span', 'Belum ada baris yang bisa dibaca. Tiap baris perlu minimal dua bagian yang dipisah tanda |, misalnya: 犬 | いぬ | anjing')));
         } else {
-          pv.appendChild(h('div.pv-head', h('b.num', fmt(cn.fresh)), ' kartu siap ' + (deck ? 'ditambahkan' : 'dibuat') + (r.delimiter && DELIM[r.delimiter] ? ' · pemisah: ' + DELIM[r.delimiter] : '')));
+          pv.appendChild(h('div.pv-head', h('b.num', fmt(total)), ' kartu ' + (plan ? 'dibagi jadi ' + plan.parts + ' part' : 'siap ' + (deck ? 'ditambahkan' : 'dibuat')) + (r.delimiter && DELIM[r.delimiter] ? ' · pemisah: ' + DELIM[r.delimiter] : '')));
           var notes = [];
-          if (cn.dup) notes.push(fmt(cn.dup) + ' sudah ada di deck ini, dilewati');
-          if (cn.over) notes.push(fmt(cn.over) + ' melebihi batas ' + fmt(LIM.cards) + ' kartu per deck, dilewati');
+          if (plan && plan.parts < partsN) notes.push('Kartunya hanya ' + fmt(total) + ', jadi dibuat ' + plan.parts + ' part');
+          if (plan) notes.push(partsNote(plan.sizes));
+          if (cn.dup) notes.push(fmt(cn.dup) + (plan ? ' kembar' : ' sudah ada di deck ini') + ', dilewati');
+          if (cn.over && !plan) notes.push(fmt(cn.over) + ' melebihi batas ' + fmt(LIM.cards) + ' kartu per deck, dilewati');
+          if (tooMany) pv.appendChild(h('div.banner.err', UI.iconEl('info', 'sm'), h('span', 'Jumlah deck sudah penuh (maksimal ' + fmt(LIM.decks) + '). Hapus deck yang tidak dipakai dulu.')));
+          if (tooBig) pv.appendChild(h('div.banner.err', UI.iconEl('info', 'sm'), h('span', 'Satu deck maksimal ' + fmt(LIM.cards) + ' kartu.')));
           if (r.truncated && !cn.over) notes.push('teks terlalu panjang, hanya sebagian yang dibaca');
           if (notes.length) pv.appendChild(h('p.pv-note', notes.join('. ') + '.'));
           var show = cn.cards.slice(0, 6);                                    // hanya kartu yang benar-benar akan masuk (yang kembar tidak ditampilkan)
           if (show.length) pv.appendChild(h('div.pv-table', { role: 'table', 'aria-label': 'Contoh kartu yang akan ditambahkan' },
             show.map(function (c) { return h('div.pv-row', { role: 'row' }, h('span.jp', { role: 'cell' }, c.front), h('span.jp', { role: 'cell' }, c.back || ''), h('span', { role: 'cell' }, c.backSub)); })));
-          if (cn.fresh > show.length) pv.appendChild(h('p.pv-more', '…dan ' + fmt(cn.fresh - show.length) + ' kartu lainnya'));
+          if (total > show.length) pv.appendChild(h('p.pv-more', '…dan ' + fmt(total - show.length) + ' kartu lainnya'));
         }
         var bad = r.skipped.filter(function (s) { return !/^sama persis|^melebihi batas/.test(s.reason); }), same = r.skipped.length - bad.length;
         if (same) pv.appendChild(h('p.pv-note', fmt(same) + ' baris kembar atau melebihi batas dilewati.'));
@@ -930,6 +1018,17 @@
       function submit() {
         if (!parsed || !parsed.cards.length) return;
         var res;
+        if (canSplit && partsN > 1) {                                                      // bagi jadi part: satu deck, kartunya dibagi ke beberapa part di dalamnya
+          var plan = UD.partPlan(parsed.cards, partsN);
+          if (plan.parts > 1) {
+            res = deck ? UD.createParts({ title: deck.title, sub: deck.sub, cards: parsed.cards, parts: partsN, into: deck.id }) : UD.createParts({ title: nameF.input.value, sub: subF.input.value, cards: parsed.cards, parts: partsN });
+            if (!res.ok) { UI.toast(res.error || 'Part belum bisa dibuat.', { ms: 5200 }); if (!deck && /nama/.test(res.error || '')) { nameF.error(res.error); nameF.input.focus(); } return; }
+            if (!deck) joinDaily(res.id);
+            L.close();
+            UI.toast((deck ? fmt(res.added) + ' kartu ditambahkan' : 'Deck dibuat dengan ' + fmt(res.added) + ' kartu') + ', dibagi jadi ' + res.parts + ' part' + (res.skipped ? ', ' + fmt(res.skipped) + ' dilewati' : ''), { ms: 4600 });
+            return;
+          }
+        }
         if (deck) {
           res = UD.addCards(deck.id, parsed.cards);
           if (!res.ok) { UI.toast(res.error || 'Gagal menambahkan kartu.'); return; }

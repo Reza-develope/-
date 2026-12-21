@@ -32,9 +32,9 @@
 
   /** Ketuk Baru / Belajar / Review → daftar kartunya. Memakai antrean sesi yang sama dengan "Mulai belajar", jadi isinya cocok dengan angkanya. */
   var CARD_LISTS = {
-    new: { title: 'Kartu baru hari ini', empty: 'Tidak ada kartu baru untuk hari ini.' },
-    learn: { title: 'Kartu yang sedang dipelajari', empty: 'Tidak ada kartu belajar yang menunggu.' },
-    review: { title: 'Kartu review hari ini', empty: 'Tidak ada kartu review untuk hari ini.' }
+    new: { title: __t('Kartu baru hari ini'), empty: 'Tidak ada kartu baru untuk hari ini.' },
+    learn: { title: __t('Kartu yang sedang dipelajari'), empty: 'Tidak ada kartu belajar yang menunggu.' },
+    review: { title: __t('Kartu review hari ini'), empty: 'Tidak ada kartu review untuk hari ini.' }
   };
   var listing = false;
   function openCards(kind) {
@@ -43,7 +43,7 @@
       var q = kind === 'learn' ? sess.learnQ : sess.mainQ.filter(function (i) { return i.kind === (kind === 'new' ? 'n' : 'r'); });
       var cards = q.map(function (i) { return i.card; }), meta = CARD_LISTS[kind];
       if (!cards.length) { UI.toast(meta.empty); return; }
-      FC.decksUI.openCardList(meta.title, cards, { placeholder: 'Cari di daftar ini' });
+      FC.decksUI.openCardList(meta.title, cards, { placeholder: __t('Cari di daftar ini') });
     }).catch(function () { UI.toast('Kartu gagal dimuat. Coba lagi.'); }).then(function () { listing = false; });
   }
 
@@ -60,19 +60,19 @@
     var moon = UI.moon(0, 132, { label: 'Bulan belum menyala' });
     var box = h('div.onboard',
       h('div.hero', h('div.hero-moon', moon.el),
-        h('div.hero-text', h('h1.hero-title', 'Mulai dari satu deck'),
+        h('div.hero-text', h('h1.hero-title', __t('Mulai dari satu deck')),
           h('p.hero-sub', 'Pilih deck yang ingin dipelajari. Tiap hari aplikasi menyiapkan kartu baru dan kartu yang waktunya diulang, dijadwalkan dengan FSRS agar kamu mengulang tepat sebelum lupa.'))),
-      h('h2.section-title', 'Saran untuk pemula'),
+      h('h2.section-title', __t('Saran untuk pemula')),
       h('div.rows', tops.map(function (d) {
         return h('div.row', h('div.row-main', h('div.row-title', d.title), h('div.row-sub.meta', h('span', U.fmtNum(d.count) + ' kartu'), d.children ? h('span', d.children.length + ' bagian') : null, d.sub ? h('span.jp', d.sub) : null)),
           h('div.row-end', h('button.btn.btn-sm.btn-primary', { type: 'button', onclick: function () {
             var cur = (FC.store.get('active') || []).slice(); if (cur.indexOf(d.id) < 0) cur.push(d.id);
             FC.store.set('active', cur); UI.toast(d.title + ' masuk ke sesi harian'); FC.bus.emit('progress');
-          } }, 'Tambah')));
+          } }, __t('Tambah'))));
       })),
       h('div.sheet-actions',
-        h('button.btn.btn-block', { type: 'button', onclick: function () { FC.app.go('decks'); } }, 'Lihat semua deck'),
-        FC.myDecks ? h('button.btn.btn-quiet.btn-block', { type: 'button', onclick: function () { FC.myDecks.create(); } }, 'Atau buat deck sendiri') : null));
+        h('button.btn.btn-block', { type: 'button', onclick: function () { FC.app.go('decks'); } }, __t('Lihat semua deck')),
+        FC.myDecks ? h('button.btn.btn-quiet.btn-block', { type: 'button', onclick: function () { FC.myDecks.create(); } }, __t('Atau buat deck sendiri')) : null));
     el.appendChild(box);
   }
 
@@ -93,12 +93,12 @@
     state.lastP = p;
 
     var head, sub;
-    if (unknownNew) { head = 'Menyiapkan kartu…'; sub = 'Mengunduh isi deck aktif.'; }
+    if (unknownNew) { head = __t('Menyiapkan kartu…'); sub = __t('Mengunduh isi deck aktif.'); }
     else if (pending > 0) { head = U.fmtNum(pending) + ' kartu menunggu'; sub = done ? done + ' kartu sudah selesai hari ini.' : 'Mulai sekarang selagi ingatan masih segar.'; }
-    else if (done > 0) { var tm = tomorrowDue(); head = 'Selesai untuk hari ini'; sub = tm ? 'Besok ada ' + U.fmtNum(tm) + ' kartu review.' : 'Kartu berikutnya jatuh tempo di hari-hari mendatang.'; }
-    else if (!active.length) { head = 'Belum ada deck aktif'; sub = 'Tambahkan deck ke sesi harian dari tab Deck.'; }
-    else if (r.newLeft === 0) { head = 'Batas kartu baru tercapai'; sub = 'Kamu bisa menambah kartu baru lewat "Belajar lebih".'; }
-    else { head = 'Tidak ada kartu hari ini'; sub = 'Semua kartu di deck aktif sudah dipelajari.'; }
+    else if (done > 0) { var tm = tomorrowDue(); head = __t('Selesai untuk hari ini'); sub = tm ? 'Besok ada ' + U.fmtNum(tm) + ' kartu review.' : 'Kartu berikutnya jatuh tempo di hari-hari mendatang.'; }
+    else if (!active.length) { head = __t('Belum ada deck aktif'); sub = __t('Tambahkan deck ke sesi harian dari tab Deck.'); }
+    else if (r.newLeft === 0) { head = __t('Batas kartu baru tercapai'); sub = 'Kamu bisa menambah kartu baru lewat "Belajar lebih".'; }
+    else { head = __t('Tidak ada kartu hari ini'); sub = 'Semua kartu di deck aktif sudah dipelajari.'; }
 
     var streak = h('span.streak', { hidden: true }, UI.iconEl('flame', 'sm'), h('span'));
     if (FC.stats && FC.stats.streak) FC.stats.streak().then(function (s) {
@@ -108,32 +108,32 @@
 
     el.appendChild(h('div.hero', h('div.hero-moon', moon.el),
       h('div.hero-text', h('h1.hero-title', head), h('p.hero-sub', sub), streak)));
-    el.appendChild(h('div.counts', { role: 'group', 'aria-label': 'Rincian kartu hari ini' },
-      count(unknownNew ? null : r.newShown, 'Baru', 'new', 'Kartu baru hari ini'), count(r.learn, 'Belajar', 'learn', 'Kartu yang sedang dipelajari'), count(r.reviewShown, 'Review', 'review', 'Kartu yang waktunya diulang')));
+    el.appendChild(h('div.counts', { role: 'group', 'aria-label': __t('Rincian kartu hari ini') },
+      count(unknownNew ? null : r.newShown, __t('Baru'), 'new', __t('Kartu baru hari ini')), count(r.learn, __t('Belajar'), 'learn', __t('Kartu yang sedang dipelajari')), count(r.reviewShown, __t('Review'), 'review', 'Kartu yang waktunya diulang')));
 
     var cta;
-    if (pending > 0) cta = h('button.btn.btn-primary.btn-block.cta', { type: 'button', onclick: function () { FC.study.start({ type: 'all' }); } }, 'Mulai belajar');
-    else if (active.length) cta = h('button.btn.btn-block.cta', { type: 'button', onclick: function () { FC.study.more({ type: 'all' }); } }, 'Belajar lebih');
-    else cta = h('button.btn.btn-primary.btn-block.cta', { type: 'button', onclick: function () { FC.app.go('decks'); } }, 'Pilih deck');
+    if (pending > 0) cta = h('button.btn.btn-primary.btn-block.cta', { type: 'button', onclick: function () { FC.study.start({ type: 'all' }); } }, __t('Mulai belajar'));
+    else if (active.length) cta = h('button.btn.btn-block.cta', { type: 'button', onclick: function () { FC.study.more({ type: 'all' }); } }, __t('Belajar lebih'));
+    else cta = h('button.btn.btn-primary.btn-block.cta', { type: 'button', onclick: function () { FC.app.go('decks'); } }, __t('Pilih deck'));
     el.appendChild(cta);
 
     if (r.locked) el.appendChild(h('div.banner', UI.iconEl('lock', 'sm'), h('span', U.fmtNum(r.locked) + ' kartu jatuh tempo ada di deck terkunci. Buka kuncinya dari tab Deck agar ikut sesi.')));
 
     /* arah kartu */
     var dir = S.get('dir') === 'r' ? 'r' : 'f';
-    var seg = h('div.seg', { role: 'radiogroup', 'aria-label': 'Arah kartu' },
-      h('button', { type: 'button', role: 'radio', 'aria-checked': dir === 'f' ? 'true' : 'false', onclick: function () { S.set('dir', 'f'); } }, 'Jepang ke Indonesia'),
-      h('button', { type: 'button', role: 'radio', 'aria-checked': dir === 'r' ? 'true' : 'false', onclick: function () { S.set('dir', 'r'); } }, 'Indonesia ke Jepang'));
-    el.appendChild(h('div.section.dir-block', h('div.field', h('div.field-label', 'Arah kartu'), seg, h('p.field-hint', 'DISCLAIMER!!, web ini tidak untuk di perjual belikan, admin/developer mengizinkan siapapun menggunakan web ini GRATIS, Tolong di laporkan jika ada orang yang memperjual belikan tanpa izin admin, kirim laporan ke email admin : rezaputrapratama375@gmail.com'))));
+    var seg = h('div.seg', { role: 'radiogroup', 'aria-label': __t('Arah kartu') },
+      h('button', { type: 'button', role: 'radio', 'aria-checked': dir === 'f' ? 'true' : 'false', onclick: function () { S.set('dir', 'f'); } }, __t('Jepang ke Indonesia')),
+      h('button', { type: 'button', role: 'radio', 'aria-checked': dir === 'r' ? 'true' : 'false', onclick: function () { S.set('dir', 'r'); } }, __t('Indonesia ke Jepang')));
+    el.appendChild(h('div.section.dir-block', h('div.field', h('div.field-label', __t('Arah kartu')), seg, h('p.field-hint', 'DISCLAIMER!!, web ini tidak untuk di perjual belikan, admin/developer mengizinkan siapapun menggunakan web ini GRATIS, Tolong di laporkan jika ada orang yang memperjual belikan tanpa izin admin, kirim laporan ke email admin : rezaputrapratama375@gmail.com'))));
 
     /* deck aktif */
     var LS = FC.session.leafStats();
-    var sec = h('section.section', h('h2.section-title', 'Deck aktif', h('button.link.btn-link', { type: 'button', onclick: function () { FC.app.go('decks'); } }, active.length ? 'Atur' : 'Tambah')));
+    var sec = h('section.section', h('h2.section-title', __t('Deck aktif'), h('button.link.btn-link', { type: 'button', onclick: function () { FC.app.go('decks'); } }, active.length ? __t('Atur') : __t('Tambah'))));
     if (active.length) sec.appendChild(h('div.rows', active.map(function (id) { return FC.decksUI.row(D.deck(id), LS); })));
     else sec.appendChild(h('p.muted', 'Belum ada. Buka tab Deck, pilih deck, lalu nyalakan "Ikut sesi harian".'));
     el.appendChild(sec);
 
-    if (S.starCount()) el.appendChild(h('section.section', h('h2.section-title', 'Kartu Susah'), h('div.rows', FC.decksUI.starRow())));
+    if (S.starCount()) el.appendChild(h('section.section', h('h2.section-title', __t('Kartu Susah')), h('div.rows', FC.decksUI.starRow())));
   }
 
   FC.app.register('home', { render: render, show: function (el) { render(el); } });

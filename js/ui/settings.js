@@ -1,10 +1,16 @@
 /* =====================================================================
-   js/ui/settings.js — tab Pengaturan: tampilan, sesi harian, penjadwal FSRS-7, suara, data & cadangan, hapus progres, tentang.
+   js/ui/settings.js — tab Pengaturan: tampilan, sesi harian, rekomendasi pengulangan, penjadwal FSRS-7, suara, data & cadangan, hapus progres, tentang.
    Setiap perubahan langsung tersimpan (FC.store.set) dan tidak perlu tombol "Simpan".
    ===================================================================== */
 (function (root) {
   'use strict';
   var FC = root.FC, U = FC.util, UI = FC.ui, D = FC.data, h = U.h, S = FC.store;
+
+  function T(s) { return FC.i18n ? FC.i18n.t(s) : s; }
+  function langSeg() {   // tiga bendera saja, tanpa teks (nama hanya untuk pembaca layar)
+    var el = seg(T('Bahasa aplikasi'), 'lang', FC.i18n.langs.map(function (l) { return { v: l.id, t: l.flag, a: l.name }; }));
+    el.classList.add('seg-flags'); return el;
+  }
 
   /* ---------- kontrol ---------- */
   function row(label, hint, control, stack) {
@@ -20,6 +26,7 @@
     var el = h('div.seg', { role: 'radiogroup', 'aria-label': label });
     options.forEach(function (o) {
       var b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(S.get(key) === o.v) }, o.t);
+      if (o.a) { b.setAttribute('aria-label', o.a); b.title = o.a; }
       b.addEventListener('click', function () { U.$$('button', el).forEach(function (x) { x.setAttribute('aria-checked', 'false'); }); b.setAttribute('aria-checked', 'true'); S.set(key, o.v); if (after) after(o.v); });
       el.appendChild(b);
     });
@@ -96,12 +103,12 @@
         });
       };
       if (APP) return save();      // APK: dialog Simpan/Bagikan sudah memuat ukuran dan isi
-      return UI.dialog({ title: 'Cadangan siap', cancelValue: false, text: 'Ukuran berkas ' + B().fmtBytes(r.size) + ' (sudah diperiksa ulang dan bisa dipulihkan).', body: listEl(lines.concat(r.warnings)), actions: [{ label: 'Batal', value: false }, { label: 'Unduh', value: true, primary: true }] }).then(function (go) { if (go) return save(); });
+      return UI.dialog({ title: 'Cadangan siap', cancelValue: false, text: 'Ukuran berkas ' + B().fmtBytes(r.size) + ' (sudah diperiksa ulang dan bisa dipulihkan).', body: listEl(lines.concat(r.warnings)), actions: [{ label: __t('Batal'), value: false }, { label: __t('Unduh'), value: true, primary: true }] }).then(function (go) { if (go) return save(); });
     }).catch(function (e) { pr.close(); UI.alert('Cadangan gagal dibuat', ((e && e.message) || 'Coba lagi.') + (mem ? '' : ' Data di perangkat tidak berubah.')); });
   }
   /** APK lama yang belum bisa menyimpan berkas biner: tawarkan format JSON lama (tetap bisa dipulihkan oleh versi ini). */
   function fallbackJson() {
-    return UI.dialog({ title: 'APK belum mendukung cadangan zip', text: 'Bangun ulang APK dari zip terbaru untuk memakai cadangan terkompresi. Sementara itu cadangan bisa disimpan dalam format JSON lama (lebih besar, tetapi tetap lengkap termasuk gambar).', cancelValue: false, actions: [{ label: 'Batal', value: false }, { label: 'Simpan JSON', value: true, primary: true }] }).then(function (go) {
+    return UI.dialog({ title: 'APK belum mendukung cadangan zip', text: 'Bangun ulang APK dari zip terbaru untuk memakai cadangan terkompresi. Sementara itu cadangan bisa disimpan dalam format JSON lama (lebih besar, tetapi tetap lengkap termasuk gambar).', cancelValue: false, actions: [{ label: __t('Batal'), value: false }, { label: 'Simpan JSON', value: true, primary: true }] }).then(function (go) {
       if (!go) return;
       return FC.store.exportJSON().then(function (obj) {
         return UI.download('flashcard-akatsuki-cadangan-' + stamp() + '.json', JSON.stringify(obj)).then(function (r) {
@@ -130,8 +137,8 @@
     var legacy = r.kind === 'legacy';
     var body = h('div', listEl(head, 'bk-head'), legacy ? null : h('p.bk-sub', 'Isi cadangan'), legacy ? null : listEl(contentLines(r.summary, r.media)), r.warnings.length ? listEl(r.warnings, 'bk-warn') : null,
       legacy ? h('p', 'Riwayat harinya akan dihitung di Statistik; jadwal kartu dimulai dari awal dengan FSRS.') : h('p.bk-sub', '"Gabung" menambahkan ke data sekarang (yang lebih baru menang, tidak ada yang dihapus). "Ganti" menimpa progres di perangkat ini dengan isi cadangan; deck buatan sendiri yang tidak ada di cadangan tetap dipertahankan beserta jadwalnya.'));
-    UI.dialog({ title: 'Pulihkan cadangan', body: body, cancelValue: false, actions: legacy ? [{ label: 'Batal', value: false }, { label: 'Impor', value: 'merge', primary: true }] : [
-      { label: 'Batal', value: false }, { label: 'Ganti', value: 'replace', danger: true }, { label: 'Gabung', value: 'merge', primary: true }] }).then(function (mode) {
+    UI.dialog({ title: __t('Pulihkan cadangan'), body: body, cancelValue: false, actions: legacy ? [{ label: __t('Batal'), value: false }, { label: __t('Impor'), value: 'merge', primary: true }] : [
+      { label: __t('Batal'), value: false }, { label: __t('Ganti'), value: 'replace', danger: true }, { label: __t('Gabung'), value: 'merge', primary: true }] }).then(function (mode) {
       if (!mode) return;
       B().plan(r, mode).then(function (plan) { confirmRestore(r, mode, plan); }, function (e) { UI.alert('Pemulihan dibatalkan', (e && e.message) || ''); });
     });
@@ -152,7 +159,7 @@
     }
     var body = h('div', plan.legacy ? null : listEl(L), plan.warnings.length ? listEl(plan.warnings, 'bk-warn') : null,
       h('p.bk-sub', replace ? 'Penggantian dilakukan sekaligus: bila gagal di tengah jalan, data sekarang tidak berubah. Tidak bisa dibatalkan setelah selesai. Disarankan mengunduh cadangan dulu.' : 'Penggabungan dilakukan sekaligus: bila gagal di tengah jalan, data sekarang tidak berubah.'));
-    UI.dialog({ title: replace ? 'Ganti data di perangkat ini?' : 'Gabungkan cadangan?', body: body, cancelValue: false, actions: [{ label: 'Batal', value: false }, { label: replace ? 'Ganti sekarang' : 'Gabungkan', value: true, primary: true, danger: replace }] }).then(function (go) {
+    UI.dialog({ title: replace ? 'Ganti data di perangkat ini?' : 'Gabungkan cadangan?', body: body, cancelValue: false, actions: [{ label: __t('Batal'), value: false }, { label: replace ? 'Ganti sekarang' : 'Gabungkan', value: true, primary: true, danger: replace }] }).then(function (go) {
       if (!go) return;
       var pr = UI.progress(replace ? 'Mengganti data' : 'Menggabungkan data', 'Menyiapkan…');
       B().restore(r, mode, { onProgress: function (f, t) { pr.set(f, t); } }).then(function (res) { pr.close(); done(r, mode, res); }, function (e) {
@@ -170,7 +177,7 @@
       if (rep.rejected) L.push(plural(rep.rejected, 'catatan rusak') + ' dilewati.');
     }
     var reload = mode === 'replace';
-    UI.dialog({ title: chk.ok ? 'Pemulihan selesai' : 'Dipulihkan, ada catatan', body: listEl(L, chk.ok ? '' : 'bk-warn'), actions: [{ label: reload ? 'Muat ulang' : 'Mengerti', value: true, primary: true }] }).then(function () {
+    UI.dialog({ title: chk.ok ? 'Pemulihan selesai' : 'Dipulihkan, ada catatan', body: listEl(L, chk.ok ? '' : 'bk-warn'), actions: [{ label: reload ? 'Muat ulang' : __t('Mengerti'), value: true, primary: true }] }).then(function () {
       if (reload) location.reload();
       else { try { FC.userDecks.load(); } catch (e) { console.error(e); } FC.bus.emit('progress'); FC.bus.emit('stars'); FC.app.refresh(); }
     });
@@ -178,9 +185,9 @@
   function exportCsv() { S.exportCSV().then(function (csv) { UI.download('riwayat-review-' + stamp() + '.csv', '﻿' + csv, 'text/csv;charset=utf-8'); }); }
   function wipe() {
     var mineN = FC.userDecks.totals().decks;
-    UI.confirm({ title: 'Hapus semua progres?', text: 'Jadwal semua kartu, riwayat review, kartu bintang, skor kuis, dan progres bunpou dihapus dari perangkat ini. Pengaturan kembali ke bawaan. Tidak bisa dibatalkan.' + (mineN ? ' Deck buatanmu (' + mineN + ' deck) tetap ada, hanya jadwal belajarnya yang dihapus.' : ''), ok: 'Lanjut', danger: true }).then(function (ok) {
+    UI.confirm({ title: __t('Hapus semua progres?'), text: 'Jadwal semua kartu, riwayat review, kartu bintang, skor kuis, dan progres bunpou dihapus dari perangkat ini. Pengaturan kembali ke bawaan. Tidak bisa dibatalkan.' + (mineN ? ' Deck buatanmu (' + mineN + ' deck) tetap ada, hanya jadwal belajarnya yang dihapus.' : ''), ok: __t('Lanjut'), danger: true }).then(function (ok) {
       if (!ok) return;
-      UI.confirm({ title: 'Yakin hapus semuanya?', text: 'Unduh cadangan dulu bila kamu mungkin butuh data ini lagi.', ok: 'Hapus semua', cancel: 'Batal', danger: true }).then(function (ok2) {
+      UI.confirm({ title: 'Yakin hapus semuanya?', text: 'Unduh cadangan dulu bila kamu mungkin butuh data ini lagi.', ok: 'Hapus semua', cancel: __t('Batal'), danger: true }).then(function (ok2) {
         if (!ok2) return;
         try { Object.keys(localStorage).filter(function (k) { return k.indexOf('bunpou:') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
         S.reset(false, FC.userDecks.KEYS).then(function () { UI.toast('Semua progres dihapus.'); setTimeout(function () { location.reload(); }, 700); });
@@ -191,73 +198,83 @@
   /* ---------- layar ---------- */
   function render(el) {
     U.clear(el);
-    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', 'Pengaturan'), h('p.screen-sub', 'Perubahan langsung tersimpan.'))));
+    el.appendChild(h('div.screen-head', h('div', h('h1.screen-title', T('Pengaturan')), h('p.screen-sub', T('Perubahan langsung tersimpan.')))));
 
-    el.appendChild(group('Tampilan', null, [
-      row('Tema', null, seg('Tema', 'theme', [{ v: 'auto', t: 'Otomatis' }, { v: 'light', t: 'Terang' }, { v: 'dark', t: 'Gelap' }]), true),
-      row('Ukuran aplikasi', 'Mengubah ukuran tampilan, huruf, dan gambar sekaligus. Besar = ukuran asli; Sedang dan Kecil lebih ringkas sehingga lebih banyak muat di layar.', seg('Ukuran aplikasi', 'uiSize', [{ v: 's', t: 'Kecil' }, { v: 'm', t: 'Sedang' }, { v: 'l', t: 'Besar' }]), true),
+    el.appendChild(group(T('Tampilan'), null, [
+      row(T('Tema'), null, seg(T('Tema'), 'theme', [{ v: 'auto', t: T('Otomatis') }, { v: 'light', t: T('Terang') }, { v: 'dark', t: T('Gelap') }]), true),
+      row(T('Ukuran aplikasi'), T('Mengubah ukuran tampilan, huruf, dan gambar sekaligus. Besar = ukuran asli; Sedang dan Kecil lebih ringkas sehingga lebih banyak muat di layar.'), seg(T('Ukuran aplikasi'), 'uiSize', [{ v: 's', t: T('Kecil') }, { v: 'm', t: T('Sedang') }, { v: 'l', t: T('Besar') }]), true),
+      row(T('Bahasa aplikasi'), T('Hanya mengubah bahasa menu dan tombol. Kartu, kosakata, dan isi latihan tidak ikut berubah.'), langSeg(), true),
       toggle('Furigana', 'Tampilkan cara baca di atas kanji pada kartu. Bisa juga diubah dari tombol di bilah atas.', 'furigana'),
-      toggle('Contoh kalimat', 'Tampilkan kotak contoh penggunaan setelah jawaban dibuka.', 'showExample'),
-      row('Arah kartu', 'Jadwal tiap arah dicatat terpisah.', seg('Arah kartu', 'dir', [{ v: 'f', t: 'Jepang ke Indonesia' }, { v: 'r', t: 'Indonesia ke Jepang' }]), true)
+      toggle(__t('Contoh kalimat'), 'Tampilkan kotak contoh penggunaan setelah jawaban dibuka.', 'showExample'),
+      row(__t('Arah kartu'), __t('Jadwal tiap arah dicatat terpisah.'), seg(__t('Arah kartu'), 'dir', [{ v: 'f', t: __t('Jepang ke Indonesia') }, { v: 'r', t: __t('Indonesia ke Jepang') }]), true)
     ]));
 
-    el.appendChild(group('Sesi harian', 'Batas ini berlaku untuk semua deck sekaligus.', [
-      row('Kartu baru per hari', null, stepper('kartu baru per hari', 'newPerDay', 0, 500, 5)),
-      row('Review maksimal per hari', null, stepper('review maksimal per hari', 'revPerDay', 0, 2000, 25)),
-      row('Urutan kartu baru', null, seg('Urutan kartu baru', 'newOrder', [{ v: 'urut', t: 'Berurutan' }, { v: 'acak', t: 'Acak' }]), true),
-      row('Campuran kartu', null, seg('Campuran kartu', 'mix', [{ v: 'campur', t: 'Campur' }, { v: 'setelah', t: 'Review dulu' }, { v: 'sebelum', t: 'Baru dulu' }]), true),
-      row('Urutan review', 'Paling lupa dulu = peluang ingat terendah tampil lebih awal.', seg('Urutan review', 'revOrder', [{ v: 'retensi', t: 'Paling lupa dulu' }, { v: 'tempo', t: 'Paling lama menunggu' }]), true)
+    el.appendChild(group(__t('Sesi harian'), __t('Batas ini berlaku untuk semua deck sekaligus.'), [
+      row(__t('Kartu baru per hari'), null, stepper('kartu baru per hari', 'newPerDay', 0, 500, 5)),
+      row(__t('Review maksimal per hari'), null, stepper('review maksimal per hari', 'revPerDay', 0, 2000, 25)),
+      row(__t('Urutan kartu baru'), null, seg(__t('Urutan kartu baru'), 'newOrder', [{ v: 'urut', t: __t('Berurutan') }, { v: 'acak', t: __t('Acak') }]), true),
+      row(__t('Campuran kartu'), null, seg(__t('Campuran kartu'), 'mix', [{ v: 'campur', t: __t('Campur') }, { v: 'setelah', t: __t('Review dulu') }, { v: 'sebelum', t: __t('Baru dulu') }]), true),
+      row(__t('Urutan review'), 'Paling lupa dulu = peluang ingat terendah tampil lebih awal.', seg(__t('Urutan review'), 'revOrder', [{ v: 'retensi', t: 'Paling lupa dulu' }, { v: 'tempo', t: 'Paling lama menunggu' }]), true)
     ]));
 
-    el.appendChild(group('Penjadwal FSRS-7', 'Mengatur kapan kartu muncul lagi. Bawaannya sudah seimbang untuk kebanyakan orang.', [
-      row('Target retensi', 'Peluang ingat yang dituju saat kartu muncul. Makin tinggi, makin sering mengulang.', slider('Target retensi', 'dr', { min: 70, max: 97, step: 1, mul: 100, fmt: function (v) { return v + '%'; } }), true),
-      row('Langkah belajar (menit)', 'Untuk kartu baru, dipisah spasi.', stepsInput('Langkah belajar', 'learnSteps')),
-      row('Langkah belajar ulang (menit)', 'Untuk kartu yang terlupa saat review.', stepsInput('Langkah belajar ulang', 'relearnSteps')),
+    /* rekomendasi pengulangan: mati bawaan; hanya saran di layar belajar (js/core/recommend.js), jadwal FSRS tidak disentuh */
+    el.appendChild(group(T('Rekomendasi pengulangan'), T('Saran tombol Lagi, Sulit, Bagus, atau Mudah saat jawaban dibuka.'), [
+      toggle(T('Aktifkan rekomendasi'), T('Satu tombol diberi tanda "Disarankan" beserta alasannya. Saran naik satu tangga tiap kartu muncul (Lagi, Sulit, lalu Mudah) dan tertahan di bawah bila ingatan kartu masih lemah atau minim. Hanya saran: kamu tetap bebas memilih, dan jadwal FSRS tidak berubah.'), 'recommend')
+    ]));
+
+    el.appendChild(group(__t('Penjadwal FSRS-7'), 'Mengatur kapan kartu muncul lagi. Bawaannya sudah seimbang untuk kebanyakan orang.', [
+      row(__t('Target retensi'), 'Peluang ingat yang dituju saat kartu muncul. Makin tinggi, makin sering mengulang.', slider(__t('Target retensi'), 'dr', { min: 70, max: 97, step: 1, mul: 100, fmt: function (v) { return v + '%'; } }), true),
+      row('Langkah belajar (menit)', 'Untuk kartu baru, dipisah spasi.', stepsInput(__t('Langkah belajar'), 'learnSteps')),
+      row('Langkah belajar ulang (menit)', 'Untuk kartu yang terlupa saat review.', stepsInput(__t('Langkah belajar ulang'), 'relearnSteps')),
       toggle('Lompatan awal dari FSRS', 'Kartu baru yang dijawab Bagus bisa langsung dijadwalkan beberapa hari ke depan tanpa menunggu langkah belajar.', 'override'),
       toggle('Geser interval sedikit', 'Menghindari kartu yang sama selalu muncul bersamaan.', 'fuzz'),
       row('Batas kartu bandel', 'Kartu yang terlupa sebanyak ini otomatis diberi bintang.', stepper('batas kartu bandel', 'leech', 2, 30, 1)),
-      row('Pergantian hari', 'Jam saat hari belajar baru dimulai.', (function () {
-        var sel = h('select.input.select', { 'aria-label': 'Pergantian hari' });
+      row(__t('Pergantian hari'), 'Jam saat hari belajar baru dimulai.', (function () {
+        var sel = h('select.input.select', { 'aria-label': __t('Pergantian hari') });
         for (var i = 0; i < 8; i++) sel.appendChild(h('option', { value: String(i), selected: S.get('rollover') === i }, U.pad2(i) + '.00'));
         sel.addEventListener('change', function () { S.set('rollover', +sel.value); }); return sel;
       })())
     ]));
 
     var ttsHint = FC.tts.supported ? (FC.tts.hasJa === false ? 'Suara bahasa Jepang belum terpasang di perangkat ini.' : 'Memakai suara bawaan perangkat, tanpa internet.') : 'Browser ini belum mendukung suara.';
-    el.appendChild(group('Suara dan getar', null, [
-      toggle('Ucapkan kartu otomatis', ttsHint, 'tts'),
-      row('Kecepatan suara', null, slider('Kecepatan suara', 'ttsRate', { min: 60, max: 130, step: 5, mul: 100, fmt: function (v) { return (v / 100).toFixed(2).replace('.', ',') + 'x'; } }), true),
-      toggle('Getar', 'Getaran singkat saat menjawab (di HP).', 'haptics')
+    el.appendChild(group(__t('Suara dan getar'), null, [
+      toggle(__t('Ucapkan kartu otomatis'), ttsHint, 'tts'),
+      row(__t('Kecepatan suara'), null, slider(__t('Kecepatan suara'), 'ttsRate', { min: 60, max: 130, step: 5, mul: 100, fmt: function (v) { return (v / 100).toFixed(2).replace('.', ',') + 'x'; } }), true),
+      toggle(__t('Getar'), 'Getaran singkat saat menjawab (di HP).', 'haptics')
     ]));
 
     /* data & cadangan */
     var status = h('div.storage-line', h('span', 'Memeriksa penyimpanan…'));
     var dataRows = [
-      row('Penyimpanan', null, status, true),
-      row(APP ? 'Cadangkan data' : 'Unduh cadangan', S.getKv('lastBackup') ? 'Terakhir: ' + U.fmtAgo(S.getKv('lastBackup')) + '. Satu berkas .zip berisi progres, deck buatanmu, gambar, info tambahan, dan format teks.' : 'Belum pernah. Satu berkas .zip terkompresi berisi progres, deck buatanmu, gambar, info tambahan, dan format teks. ' + (APP ? 'Kamu bisa pilih sendiri lokasi simpannya. ' : '') + 'Disarankan sebelum ganti HP atau menghapus data ' + (APP ? 'aplikasi' : 'browser') + '.', h('button.btn.btn-sm', { type: 'button', onclick: exportBackup }, UI.iconEl('download', 'sm'), APP ? 'Cadangkan' : 'Unduh')),
-      row('Pulihkan cadangan', (APP ? 'Pilih berkas cadangan (.zip, atau .json lama) dari penyimpananmu.' : 'Dari berkas .zip (atau .json lama) hasil unduhan.') + ' Diperiksa dulu sebelum menimpa data.', h('button.btn.btn-sm', { type: 'button', onclick: importBackup }, UI.iconEl('upload', 'sm'), 'Pilih berkas')),
-      FC.userDecks.totals().decks ? row('Deck buatanmu', U.fmtNum(FC.userDecks.totals().decks) + ' deck, ' + U.fmtNum(FC.userDecks.totals().cards) + ' kartu' + (FC.media && FC.media.stats().count ? ', ' + U.fmtNum(FC.media.stats().count) + ' gambar (' + fmtBytes(FC.media.stats().bytes) + ')' : '') + '. Ikut tersimpan di cadangan.', h('button.btn.btn-sm', { type: 'button', onclick: function () { FC.app.go('decks'); } }, 'Buka')) : null,
-      row('Ekspor riwayat review', 'Berkas CSV untuk dibuka di spreadsheet.', h('button.btn.btn-sm', { type: 'button', onclick: exportCsv }, UI.iconEl('download', 'sm'), 'CSV'))
+      row(__t('Penyimpanan'), null, status, true),
+      row(APP ? __t('Cadangkan data') : __t('Unduh cadangan'), S.getKv('lastBackup') ? 'Terakhir: ' + U.fmtAgo(S.getKv('lastBackup')) + '. Satu berkas .zip berisi progres, deck buatanmu, gambar, info tambahan, dan format teks.' : 'Belum pernah. Satu berkas .zip terkompresi berisi progres, deck buatanmu, gambar, info tambahan, dan format teks. ' + (APP ? 'Kamu bisa pilih sendiri lokasi simpannya. ' : '') + 'Disarankan sebelum ganti HP atau menghapus data ' + (APP ? 'aplikasi' : 'browser') + '.', h('button.btn.btn-sm', { type: 'button', onclick: exportBackup }, UI.iconEl('download', 'sm'), APP ? 'Cadangkan' : __t('Unduh'))),
+      row(__t('Pulihkan cadangan'), (APP ? 'Pilih berkas cadangan (.zip, atau .json lama) dari penyimpananmu.' : 'Dari berkas .zip (atau .json lama) hasil unduhan.') + ' Diperiksa dulu sebelum menimpa data.', h('button.btn.btn-sm', { type: 'button', onclick: importBackup }, UI.iconEl('upload', 'sm'), 'Pilih berkas')),
+      FC.userDecks.totals().decks ? row(__t('Deck buatanmu'), U.fmtNum(FC.userDecks.totals().decks) + ' deck, ' + U.fmtNum(FC.userDecks.totals().cards) + ' kartu' + (FC.media && FC.media.stats().count ? ', ' + U.fmtNum(FC.media.stats().count) + ' gambar (' + fmtBytes(FC.media.stats().bytes) + ')' : '') + '. Ikut tersimpan di cadangan.', h('button.btn.btn-sm', { type: 'button', onclick: function () { FC.app.go('decks'); } }, 'Buka')) : null,
+      row(__t('Ekspor riwayat review'), __t('Berkas CSV untuk dibuka di spreadsheet.'), h('button.btn.btn-sm', { type: 'button', onclick: exportCsv }, UI.iconEl('download', 'sm'), 'CSV'))
     ];
-    var offBtn = h('button.btn.btn-sm', { type: 'button' }, 'Unduh semua deck');
+    var offBtn = h('button.btn.btn-sm', { type: 'button' }, __t('Unduh semua deck'));
     offBtn.addEventListener('click', function () {
       offBtn.disabled = true; offBtn.textContent = 'Mengunduh 0%';
       D.loadAll(function (d, t) { offBtn.textContent = 'Mengunduh ' + Math.round(d / t * 100) + '%'; }).then(function () { offBtn.textContent = 'Siap offline'; UI.toast('Semua deck sudah diunduh.'); },
-        function (e) { offBtn.disabled = false; offBtn.textContent = 'Coba lagi'; UI.toast((e && e.message) || 'Pengunduhan gagal.'); });
+        function (e) { offBtn.disabled = false; offBtn.textContent = __t('Coba lagi'); UI.toast((e && e.message) || 'Pengunduhan gagal.'); });
     });
     if (D.allLoaded()) { offBtn.textContent = 'Sudah diunduh'; offBtn.disabled = true; }
-    dataRows.push(row('Pakai tanpa internet', 'Isi deck diunduh saat dibuka. Unduh semuanya sekarang agar bisa dipakai offline.', offBtn));
-    el.appendChild(group('Data dan cadangan', APP ? 'Progres belajar dan deck buatanmu disimpan di perangkat ini. Cadangkan secara berkala.' : 'Progres belajar dan deck buatanmu disimpan di browser ini. Unduh cadangan secara berkala.', dataRows));
+    dataRows.push(row(__t('Pakai tanpa internet'), 'Isi deck diunduh saat dibuka. Unduh semuanya sekarang agar bisa dipakai offline.', offBtn));
+    el.appendChild(group(__t('Data dan cadangan'), APP ? 'Progres belajar dan deck buatanmu disimpan di perangkat ini. Cadangkan secara berkala.' : 'Progres belajar dan deck buatanmu disimpan di browser ini. Unduh cadangan secara berkala.', dataRows));
     refreshStatus(status);
 
-    el.appendChild(group('Zona bahaya', null, [row('Hapus semua progres', 'Menghapus jadwal belajar, riwayat, dan bintang di perangkat ini. Deck buatanmu tetap ada.', h('button.btn.btn-sm.btn-danger', { type: 'button', onclick: wipe }, UI.iconEl('trash', 'sm'), 'Hapus'))]));
+    el.appendChild(group(__t('Zona bahaya'), null, [row(__t('Hapus semua progres'), 'Menghapus jadwal belajar, riwayat, dan bintang di perangkat ini. Deck buatanmu tetap ada.', h('button.btn.btn-sm.btn-danger', { type: 'button', onclick: wipe }, UI.iconEl('trash', 'sm'), 'Hapus'))]));
 
     var nDecks = D.decks.filter(function (d) { return d.shard && !d.user; }).length;
-    el.appendChild(h('section.set-group.about', h('h2.section-title', 'Tentang'),
-      h('details.fsrs-note', h('summary', 'Cara kerja jadwal belajar'),
+    el.appendChild(h('section.set-group.about', h('h2.section-title', __t('Tentang')),
+      h('details.fsrs-note', h('summary', __t('Cara kerja jadwal belajar')),
         h('p', 'Setiap kartu punya tiga angka yang diperbarui tiap kali dijawab: stabilitas (berapa lama ingatan bertahan), kesulitan, dan peluang ingat saat ini. FSRS-7 memakai dua jejak ingatan, cepat dan lambat, sehingga jeda antar pengulangan lebih akurat dibanding aturan tetap.'),
         h('p', 'Kartu baru dimulai dengan langkah belajar singkat, lalu masuk ke jadwal harian. Menjawab Lagi mengembalikan kartu ke langkah belajar ulang; Sulit, Bagus, dan Mudah memperpanjang jeda dengan kelipatan berbeda. Target retensi menentukan kapan kartu dimunculkan lagi.'),
         h('p', 'Kartu yang sama di beberapa deck dihitung satu kartu dengan satu progres. Tiap arah (Jepang ke Indonesia dan sebaliknya) punya jadwal sendiri.')),
+      h('details.fsrs-note', h('summary', T('Cara kerja rekomendasi pengulangan')),
+        h('p', 'Saat jawaban dibuka, satu tombol diberi tanda "Disarankan". Sarannya naik satu tangga tiap kali kartu itu muncul: setelah Lagi disarankan Sulit, lalu naik ke Mudah. Kartu yang sudah masuk jadwal harian (Review) naik lewat Bagus dulu.'),
+        h('p', 'Sistem juga membaca kekuatan ingatan kartu: riwayat jawaban, peluang ingat sekarang, stabilitas, kesulitan, dan jumlah lupa. Kalau ingatan masih lemah, saran tertahan di Sulit atau Bagus. Kalau minim banget (Lagi berkali-kali atau sering lupa), saran terus Lagi supaya kartu diulang sampai ingatannya terbentuk.'),
+        h('p', 'Mudah baru disarankan setelah kartu dijawab minimal dua kali, dan untuk kartu Review juga harus stabil dan tepat waktu. Saran tidak mengubah jadwal FSRS: yang menentukan jadwal tetap tombol yang kamu pilih.')),
       h('p.about-line', 'Belajar Bahasa Jepang kelas 赤月. ' + U.fmtNum(nDecks) + ' deck dasar, ' + D.quizList.length + ' kuis. Versi ' + (FC.BUILD || 'dev') + '.')));
   }
 

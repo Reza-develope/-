@@ -103,6 +103,22 @@
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   U.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); };
   U.norm = function (s) { return String(s || '').toLowerCase().normalize('NFKC'); };   // untuk pencarian
+  /** Pencocok kata kunci untuk pencarian deck, pola Buku Bunpou, dan kuis. → null (kosong / terlalu pendek) atau fungsi (teks yang sudah di-norm) → boolean.
+   *  Semua kata harus cocok. "bab 7" / "part 2" / "bab7" dicocokkan sebagai satu frasa; angka cocok utuh, boleh berawalan nol (7 cocok "07", tidak menyeret 17 atau 7.5; "a2" tidak menyeret "a2.2").
+   *  Kata Latin pendek (<4 huruf) atau yang berangka hanya cocok di awal kata ("ni" tidak menyeret "ini"); kata Latin ≥4 huruf boleh di tengah kata (kolah → sekolah).
+   *  Kana/kanji cocok di mana saja. Satu huruf Latin (mis. "a") dilewati agar tidak mencocokkan hampir semuanya. */
+  U.matcher = function (q) {
+    q = U.norm(q).replace(/(^|[^a-z0-9])(bab|part|bagian)\s*(\d+)/g, '$1$2\u0001$3');
+    var terms = q.split(/\s+/).filter(Boolean).map(function (t) { return t.replace(/\u0001/g, ' '); })
+      .filter(function (t) { return t.length > 1 || /[^\x00-\x7f]/.test(t) || /\d/.test(t); });
+    if (!terms.length) return null;
+    var tests = terms.map(function (t) {
+      if (/[^\x00-\x7f]/.test(t) || (t.length >= 4 && !/\d/.test(t))) return function (hay) { return hay.indexOf(t) >= 0; };
+      var re = new RegExp('(^|[^a-z0-9])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+').replace(/\d+/g, '0*$&') + (/\d$/.test(t) ? '(?![0-9]|\\.[0-9])' : ''));
+      return function (hay) { return re.test(hay); };
+    });
+    return function (hay) { return tests.every(function (f) { return f(hay); }); };
+  };
   U.debounce = function (fn, ms) { var t; return function () { var a = arguments, th = this; clearTimeout(t); t = setTimeout(function () { fn.apply(th, a); }, ms); }; };
 
   /* h('div.kelas#id', {atribut}, anak…) — pembuat elemen ringkas. Teks anak otomatis aman (textContent). */

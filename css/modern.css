@@ -44,6 +44,10 @@ body { line-height: 1.6; letter-spacing: .003em; text-rendering: optimizeLegibil
 .tab::before { display: none; }
 .tab[aria-current='page'] { background: var(--seal-soft); color: var(--seal); }
 .tab[aria-current='page'] .ico { color: inherit; }
+/* label tab satu baris & tidak pernah terpotong ("Pengatura/n"): huruf menyusut mengikuti lebar tab, juga saat huruf sistem HP dibesarkan */
+.tab > span:not(.pip) { max-width: 100%; white-space: nowrap; overflow-wrap: normal; word-break: normal; font-size: min(1em, calc((100vw - 54 * var(--u)) / 32)); }
+@media (min-width: 900px) { .tab > span:not(.pip) { font-size: min(1em, calc(11 * var(--u))); } }
+.seg-flags button { font-size: calc(22 * var(--u)); line-height: 1.2; }
 @media (max-width: 899px) {
   .tabbar { left: calc(12 * var(--u)); right: calc(12 * var(--u)); bottom: calc(calc(10 * var(--u)) + var(--safe-b)); height: var(--tabbar-h); padding-bottom: 0; border-radius: calc(26 * var(--u)); box-shadow: var(--shadow-md); }
 }
