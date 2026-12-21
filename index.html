@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Belajar Bahasa Jepang kelas 赤月</title>
+  <meta name="description" content="Flashcard bahasa Jepang dengan jadwal ulang pintar (FSRS-7), latihan pilihan ganda, dan latihan bunpou.">
+  <meta name="theme-color" content="#000000" id="themeColor">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon-48.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <!-- tema & versi ditetapkan sebelum halaman digambar supaya tidak berkedip -->
+  <script>
+    (function () {
+      window.FC = window.FC || {};
+      FC.BUILD = '2026.12.20-v52';   // naikkan angka ini saat data/kode berubah (sw.js memakai versi yang sama)
+      try {
+        var s = JSON.parse(localStorage.getItem('fc.settings.v2') || '{}');
+        if (s.theme === 'dark' || s.theme === 'light') document.documentElement.setAttribute('data-theme', s.theme);
+        if (s.uiSize === 'm' || s.uiSize === 's') document.documentElement.setAttribute('data-size', s.uiSize);   // ukuran aplikasi (kecil/sedang)
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/study.css">   <!-- tampilan layar belajar (sakura); hanya menempel pada .study -->
+  <link rel="stylesheet" href="css/createdeck.css">
+  <link rel="stylesheet" href="css/modern.css">   <!-- penyegaran tampilan v40 (hanya visual); sebelum apk.css agar penyesuaian APK tetap menang -->
+  <link rel="stylesheet" href="css/apk.css">
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main id="screens" tabindex="-1">
+    <section class="screen" id="screen-home" aria-label="Beranda"></section>
+    <section class="screen" id="screen-decks" aria-label="Deck"></section>
+    <section class="screen" id="screen-practice" aria-label="Latihan"></section>
+    <section class="screen" id="screen-stats" aria-label="Statistik"></section>
+    <section class="screen" id="screen-settings" aria-label="Pengaturan"></section>
+  </main>
+  <nav class="tabbar" id="tabbar" aria-label="Navigasi utama"></nav>
+  <div id="layers"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <noscript><p style="padding:24px;font-family:sans-serif">Aplikasi ini membutuhkan JavaScript. Aktifkan JavaScript di browser lalu muat ulang halaman.</p></noscript>
+
+  <!-- data kecil di awal; isi kartu & soal diunduh per deck saat dibutuhkan -->
+  <script src="data/manifest.js"></script>
+  <script src="data/locks.js"></script>
+  <script src="data/buku/index.js"></script>   <!-- daftar level & bab "Buku Bunpou"; isi tiap bab dimuat saat dibuka -->
+
+  <!-- inti -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/fsrs.js"></script>
+  <script src="js/core/scheduler.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/i18n.js"></script>   <!-- bahasa tampilan aplikasi (ID/EN/JA): hanya menu & tombol, bukan isi kartu -->
+  <script src="js/core/media.js"></script>   <!-- gambar kartu: Blob di IndexedDB terpisah, kompresi, cadangan -->
+  <script src="js/core/data.js"></script>
+  <script src="js/core/session.js"></script>
+  <script src="js/core/recommend.js"></script>   <!-- rekomendasi pengulangan: saran tombol Lagi/Sulit/Bagus/Mudah (hanya membaca; mati bawaan, dinyalakan di Pengaturan) -->
+  <script src="js/core/richtext.js"></script>   <!-- format teks kartu: model rentang, validasi, HTML aman (tanpa DOM) -->
+  <script src="js/core/userdecks.js"></script>   <!-- "Deck Saya": deck buatan pengguna (disimpan di browser, ikut cadangan) -->
+  <script src="js/core/backup.js"></script>   <!-- paket cadangan .zip: buat, periksa, pratinjau, pulihkan, verifikasi -->
+  <script src="js/core/cardsearch.js"></script>   <!-- pencarian & filter kartu di editor "Deck Saya": indeks sekali, hanya membaca (tidak mengubah kartu/jadwal) -->
+  <script src="js/core/deckpack.js"></script>   <!-- paket deck (.akdeck): ZIP + manifest/deck JSON + gambar; validasi, ekspor, impor (tanpa DOM) -->
+  <script src="js/core/furigana-data.js"></script>
+  <script src="js/core/furigana.js"></script>
+  <script src="js/core/tts.js"></script>
+  <script src="js/core/buku.js"></script>   <!-- "Buku Bunpou": pemuat bab, pembaca penanda furigana/sorot, pencarian, catatan sudah paham -->
+
+  <!-- antarmuka -->
+  <script src="js/ui/kit.js"></script>
+  <script src="js/ui/richedit.js"></script>   <!-- penyunting teks berformat + bilah alat (dipakai formulir kartu di mydecks.js) -->
+  <script src="js/ui/cardface.js"></script>
+  <script src="js/ui/createdeck-ux.js"></script>   <!-- micro-interaksi Create Deck: fokus di atas papan ketik, transisi pratinjau (hanya tampilan) -->
+  <script src="js/ui/cardpreview.js"></script>   <!-- pratinjau kartu langsung di formulir kartu (memakai FC.face.build dari cardface.js) -->
+  <script src="js/ui/app.js"></script>   <!-- kerangka + rute; layar di bawah mendaftar ke FC.app -->
+  <script src="js/ui/home.js"></script>
+  <script src="js/ui/decks.js"></script>
+  <script src="js/ui/cardmanage.js"></script>   <!-- kelola kartu: seret-urut, pilih banyak, bilah bawah + Urungkan (dipakai mydecks.js) -->
+  <script src="js/ui/mydecks.js"></script>   <!-- editor "Deck Saya": bikin deck, tambah/ubah kartu, tempel banyak, bagikan -->
+  <script src="js/ui/deckio.js"></script>   <!-- impor & ekspor deck lanjutan: pratinjau paket, konfirmasi, bagian ekspor di lembar Bagikan -->
+  <script src="js/ui/study.js"></script>
+  <script src="js/ui/practice.js"></script>
+  <script src="js/ui/buku.js"></script>   <!-- tampilan Buku Bunpou (daftar di tab Latihan + layar baca per bab) -->
+
+  <script src="js/ui/stats.js"></script>
+  <script src="js/ui/settings.js"></script>
+</body>
+</html>

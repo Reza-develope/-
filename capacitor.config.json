@@ -1,0 +1,13 @@
+{
+  "appId": "com.akatsuki.flashcard",
+  "appName": "Akatsuki Flashcard",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "backgroundColor": "#000000",
+  "android": {
+    "backgroundColor": "#000000",
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
